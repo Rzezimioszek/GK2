@@ -63,7 +63,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
 
     // MapLibre GL (Silnik map)
-    implementation("org.maplibre.gl:android-sdk:11.4.0")
+    implementation("org.maplibre.gl:android-sdk:13.0.2")
 
     // Room Database (Baza danych)
     val room_version = "2.6.1"

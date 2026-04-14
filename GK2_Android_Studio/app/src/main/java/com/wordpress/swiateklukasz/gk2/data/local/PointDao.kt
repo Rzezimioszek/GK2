@@ -1,0 +1,41 @@
+package com.wordpress.swiateklukasz.gk2.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Interfejs DAO (Data Access Object) dla operacji na tabeli "points".
+ * Zawiera metody dostępu do danych dla encji [PointEntity].
+ */
+@Dao
+interface PointDao {
+
+    /**
+     * Dodaje nowy punkt lub aktualizuje istniejący (na podstawie ID).
+     *
+     * @param point Encja punktu do zapisania.
+     */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(point: PointEntity)
+
+    /**
+     * Usuwa podany punkt z bazy danych.
+     *
+     * @param point Encja punktu do usunięcia.
+     */
+    @Delete
+    suspend fun delete(point: PointEntity)
+
+    /**
+     * Pobiera wszystkie punkty zapisane w bazie danych.
+     * Zwraca reaktywny strumień danych [Flow].
+     *
+     * @return Lista wszystkich punktów w postaci Flow.
+     */
+    @Query("SELECT * FROM points")
+    fun getAllPoints(): Flow<List<PointEntity>>
+}
