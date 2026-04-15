@@ -61,7 +61,8 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     navController = navController,
                     projectRepository = projectRepository,
-                    projectDao = database.projectDao()
+                    projectDao = database.projectDao(),
+                    pointDao = database.pointDao()
                 )
             }
         }

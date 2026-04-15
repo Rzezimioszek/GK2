@@ -14,10 +14,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.data.SessionManager
+import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
 import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
 
 /**
@@ -33,6 +35,10 @@ sealed class Screen(val route: String) {
     object Azimuth : Screen("azimuth/{projectId}") {
         fun createRoute(projectId: Long) = "azimuth/$projectId"
     }
+
+    object Polar : Screen("polar/{projectId}") {
+        fun createRoute(projectId: Long) = "polar/$projectId"
+    }
 }
 
 /**
@@ -45,7 +51,8 @@ sealed class Screen(val route: String) {
 fun AppNavigation(
     navController: NavHostController,
     projectRepository: ProjectRepository,
-    projectDao: ProjectDao
+    projectDao: ProjectDao,
+    pointDao: PointDao
 ) {
     NavHost(
         navController = navController,
@@ -88,6 +95,21 @@ fun AppNavigation(
             // np. przez SavedStateHandle lub metodę inicjalizującą.
             
             AzimuthScreen(viewModel = viewModel)
+        }
+
+        // Ekran metody biegunowej
+        composable(
+            route = Screen.Polar.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            PolarScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
         }
     }
 }

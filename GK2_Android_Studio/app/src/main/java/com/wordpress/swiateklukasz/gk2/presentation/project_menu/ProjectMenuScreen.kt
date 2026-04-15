@@ -122,6 +122,12 @@ fun ToolGrid(projectId: Long, navController: NavController) {
             onClick = { navController.navigate("azimuth/$projectId") }
         ),
         ToolItem(
+            title = "Metoda Biegunowa",
+            icon = Icons.Default.Settings,
+            enabled = true,
+            onClick = { navController.navigate("polar/$projectId") }
+        ),
+        ToolItem(
             title = "Wcięcie liniowe",
             icon = Icons.Default.Settings,
             enabled = false,
