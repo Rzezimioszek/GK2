@@ -38,4 +38,13 @@ interface PointDao {
      */
     @Query("SELECT * FROM points")
     fun getAllPoints(): Flow<List<PointEntity>>
+
+    /**
+     * Zwraca liczbę punktów przypisanych do danego projektu.
+     *
+     * @param projectId ID projektu.
+     * @return Strumień Flow z liczbą punktów.
+     */
+    @Query("SELECT COUNT(*) FROM points WHERE projectId = :projectId")
+    fun getPointsCountForProject(projectId: Long): Flow<Int>
 }
