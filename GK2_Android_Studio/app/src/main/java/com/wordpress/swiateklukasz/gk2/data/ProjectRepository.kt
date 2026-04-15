@@ -53,12 +53,15 @@ class ProjectRepository(
 
     /**
      * Tworzy szybki projekt tymczasowy ("Projekt bez nazwy") i ustawia go w sesji.
+     *
+     * @return Identyfikator nowo utworzonego projektu.
      */
-    suspend fun startQuickProject() {
+    suspend fun startQuickProject(): Long {
         val insertedId = createProject(
             name = "Projekt bez nazwy",
             description = null
         )
         SessionManager.setCurrentProject(insertedId)
+        return insertedId
     }
 }

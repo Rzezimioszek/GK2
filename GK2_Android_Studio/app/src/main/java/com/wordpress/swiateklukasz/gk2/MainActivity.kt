@@ -14,8 +14,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
-import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
+import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
+import com.wordpress.swiateklukasz.gk2.presentation.navigation.AppNavigation
 
 // Pomarańczowy schemat kolorów (Orange Accent)
 private val OrangePrimary = Color(0xFFFF9800)
@@ -54,16 +55,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             GeokalkTheme {
                 val navController = rememberNavController()
+                val database = AppDatabase.getDatabase(this)
+                val projectRepository = ProjectRepository(database.projectDao(), database.pointDao())
                 
-                NavHost(
+                AppNavigation(
                     navController = navController,
-                    startDestination = "azimuth"
-                ) {
-                    composable("azimuth") {
-                        val viewModel: AzimuthViewModel = viewModel()
-                        AzimuthScreen(viewModel = viewModel)
-                    }
-                }
+                    projectRepository = projectRepository,
+                    projectDao = database.projectDao()
+                )
             }
         }
     }

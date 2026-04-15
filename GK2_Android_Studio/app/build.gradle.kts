@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.devtools.ksp)
 }
 
 android {
@@ -39,6 +40,10 @@ android {
     }
 }
 
+ksp {
+    arg("useKsp2", "false")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -66,10 +71,7 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk:13.0.2")
 
     // Room Database (Baza danych)
-    val room_version = "2.6.1"
-    implementation("androidx.room:room-runtime:$room_version")
-    implementation("androidx.room:room-ktx:$room_version")
-    // Zauważ: do obsługi Room w Kotlinie potrzebny jest plugin KSP,
-    // ale na etapie Vibecodingu AI może wygenerować to za Ciebie,
-    // na razie dodajmy sam runtime.
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 }

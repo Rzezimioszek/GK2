@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.data.SessionManager
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectEntity
@@ -37,7 +38,7 @@ private val OrangeAccent = Color(0xFFFF9800)
 @Composable
 fun ProjectListScreen(
     repository: ProjectRepository,
-    onProjectSelected: () -> Unit,
+    navController: NavController,
     modifier: Modifier = Modifier
 ) {
     val projects by repository.getProjects().collectAsState(initial = emptyList())
@@ -73,7 +74,10 @@ fun ProjectListScreen(
                 onClick = {
                     scope.launch {
                         repository.startQuickProject()
-                        onProjectSelected()
+                        val newId = SessionManager.getCurrentProjectIdValue()
+                        if (newId != null) {
+                            navController.navigate("project_menu/$newId")
+                        }
                     }
                 }
             )
@@ -95,8 +99,7 @@ fun ProjectListScreen(
                             project = project,
                             pointsCount = pointsCount,
                             onClick = {
-                                SessionManager.setCurrentProject(project.id)
-                                onProjectSelected()
+                                navController.navigate("project_menu/${project.id}")
                             }
                         )
                     }

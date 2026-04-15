@@ -1,0 +1,93 @@
+package com.wordpress.swiateklukasz.gk2.presentation.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
+import com.wordpress.swiateklukasz.gk2.data.SessionManager
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
+import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
+import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
+import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
+
+/**
+ * Definicja tras ekranów w aplikacji.
+ */
+sealed class Screen(val route: String) {
+    object ProjectList : Screen("project_list")
+    
+    object ProjectMenu : Screen("project_menu/{projectId}") {
+        fun createRoute(projectId: Long) = "project_menu/$projectId"
+    }
+    
+    object Azimuth : Screen("azimuth/{projectId}") {
+        fun createRoute(projectId: Long) = "azimuth/$projectId"
+    }
+}
+
+/**
+ * Centralny system nawigacji (NavGraph).
+ *
+ * @param navController Kontroler nawigacji.
+ * @param projectRepository Repozytorium projektów (wymagane przez dashboard).
+ */
+@Composable
+fun AppNavigation(
+    navController: NavHostController,
+    projectRepository: ProjectRepository,
+    projectDao: ProjectDao
+) {
+    NavHost(
+        navController = navController,
+        startDestination = Screen.ProjectList.route
+    ) {
+        // Ekran listy projektów (Dashboard)
+        composable(Screen.ProjectList.route) {
+            ProjectListScreen(
+                repository = projectRepository,
+                navController = navController
+            )
+        }
+
+        // Ekran menu konkretnego projektu
+        composable(
+            route = Screen.ProjectMenu.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            ProjectMenuScreen(
+                projectId = projectId,
+                navController = navController,
+                projectDao = projectDao
+            )
+        }
+
+        // Ekran obliczeń azymutu
+        composable(
+            route = Screen.Azimuth.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val viewModel: AzimuthViewModel = viewModel()
+            
+            // Uwaga: W produkcyjnej wersji warto przekazać projectId do ViewModelu
+            // np. przez SavedStateHandle lub metodę inicjalizującą.
+            
+            AzimuthScreen(viewModel = viewModel)
+        }
+    }
+}

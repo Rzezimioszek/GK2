@@ -27,7 +27,7 @@ interface ProjectDao {
      * @return ID nowo utworzonego projektu.
      */
     @Insert
-    suspend fun insert(project: ProjectEntity): Long
+    suspend fun insert(project: ProjectEntity): @JvmSuppressWildcards Long
 
     /**
      * Usuwa podany projekt z bazy danych.
@@ -35,5 +35,5 @@ interface ProjectDao {
      * @param project Encja projektu do usunięcia.
      */
     @Delete
-    suspend fun delete(project: ProjectEntity)
+    suspend fun delete(project: ProjectEntity): @JvmSuppressWildcards Int
 }

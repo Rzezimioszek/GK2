@@ -20,7 +20,7 @@ interface PointDao {
      * @param point Encja punktu do zapisania.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(point: PointEntity)
+    suspend fun upsert(point: PointEntity): @JvmSuppressWildcards Long
 
     /**
      * Usuwa podany punkt z bazy danych.
@@ -28,7 +28,7 @@ interface PointDao {
      * @param point Encja punktu do usunięcia.
      */
     @Delete
-    suspend fun delete(point: PointEntity)
+    suspend fun delete(point: PointEntity): @JvmSuppressWildcards Int
 
     /**
      * Pobiera wszystkie punkty zapisane w bazie danych.
