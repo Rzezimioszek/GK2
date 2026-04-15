@@ -124,32 +124,43 @@ fun PointInputCard(
         Modifier.blur(10.dp)
     }
 
-    Card(
+    Box(
         modifier = modifier
-            .then(glassModifier)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)
-        ),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+            .clip(RoundedCornerShape(16.dp))
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = OrangeAccent)
-            OutlinedTextField(
-                value = x,
-                onValueChange = { onChanged(it, y) },
-                label = { Text("X") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = y,
-                onValueChange = { onChanged(x, it) },
-                label = { Text("Y") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth()
-            )
+        // Blur background layer
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .then(glassModifier)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.4f))
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = Color.Transparent
+            ),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = OrangeAccent)
+                OutlinedTextField(
+                    value = x,
+                    onValueChange = { onChanged(it, y) },
+                    label = { Text("X") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = y,
+                    onValueChange = { onChanged(x, it) },
+                    label = { Text("Y") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
