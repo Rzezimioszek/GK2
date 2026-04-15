@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
-import com.wordpress.swiateklukasz.gk2.data.local.PointEntity
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
@@ -18,14 +17,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+enum class PolarMode {
+    CLASSIC,
+    WITH_REFERENCE
+}
+
 /**
  * Stan UI dla ekranu metody biegunowej.
  */
 data class PolarUiState(
+    val mode: PolarMode = PolarMode.CLASSIC,
     val points: List<GeoPoint> = emptyList(),
     val selectedPoint: GeoPoint? = null,
+    val referencePoint: GeoPoint? = null,
     val distance: String = "",
     val azimuth: String = "",
+    val angle: String = "",
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null
@@ -57,8 +64,16 @@ class PolarViewModel(
             .launchIn(viewModelScope)
     }
 
+    fun onModeChanged(mode: PolarMode) {
+        _uiState.update { it.copy(mode = mode, errorMessage = null, resultPoint = null) }
+    }
+
     fun onPointSelected(point: GeoPoint) {
         _uiState.update { it.copy(selectedPoint = point) }
+    }
+
+    fun onReferencePointSelected(point: GeoPoint) {
+        _uiState.update { it.copy(referencePoint = point) }
     }
 
     fun onDistanceChanged(distance: String) {
@@ -67,6 +82,10 @@ class PolarViewModel(
 
     fun onAzimuthChanged(azimuth: String) {
         _uiState.update { it.copy(azimuth = azimuth) }
+    }
+
+    fun onAngleChanged(angle: String) {
+        _uiState.update { it.copy(angle = angle) }
     }
 
     fun onNewPointNameChanged(name: String) {
@@ -79,8 +98,7 @@ class PolarViewModel(
     fun calculateAndSave() {
         val state = _uiState.value
         val startPoint = state.selectedPoint
-        val distStr = state.distance
-        val azStr = state.azimuth
+        val distStr = state.distance.replace(',', '.')
         val name = state.newPointName.ifBlank { "P-${UUID.randomUUID().toString().take(4)}" }
 
         if (startPoint == null) {
@@ -89,18 +107,34 @@ class PolarViewModel(
         }
 
         try {
-            val distance = distStr.toDouble()
-            val azimuth = azStr.toDouble()
+            val distance = distStr.toDoubleOrNull() ?: throw NumberFormatException()
+            
+            val finalAzimuthGrads = when (state.mode) {
+                PolarMode.CLASSIC -> {
+                    state.azimuth.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
+                }
+                PolarMode.WITH_REFERENCE -> {
+                    val refPoint = state.referencePoint ?: throw IllegalStateException("Wybierz punkt nawiązania")
+                    val inputAngle = state.angle.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
+                    
+                    val baseAzimuthGrads = GeodesyMath.azimuthGrads(startPoint, refPoint)
+                    var combined = baseAzimuthGrads + inputAngle
+                    
+                    // Normalizacja do 400g
+                    while (combined >= 400.0) combined -= 400.0
+                    while (combined < 0.0) combined += 400.0
+                    combined
+                }
+            }
 
             viewModelScope.launch {
                 val resultGeoPoint = GeodesyMath.calculatePolarPoint(
                     startPoint = startPoint,
                     distance = distance,
-                    azimuthGrads = azimuth,
+                    azimuthGrads = finalAzimuthGrads,
                     newPointId = UUID.randomUUID().toString()
                 ).copy(name = name)
 
-                // Mapowanie na encję z uwzględnieniem projectId
                 val entity = resultGeoPoint.toEntity(projectId)
                 pointDao.upsert(entity)
 
@@ -110,20 +144,20 @@ class PolarViewModel(
                         errorMessage = null,
                         distance = "",
                         azimuth = "",
+                        angle = "",
                         newPointName = ""
                     ) 
                 }
             }
         } catch (e: NumberFormatException) {
             _uiState.update { it.copy(errorMessage = "Nieprawidłowy format danych liczbowych") }
+        } catch (e: IllegalStateException) {
+            _uiState.update { it.copy(errorMessage = e.message) }
         } catch (e: Exception) {
             _uiState.update { it.copy(errorMessage = "Błąd: ${e.message}") }
         }
     }
 
-    /**
-     * Fabryka dla PolarViewModel, umożliwiająca przekazanie projectId i PointDao.
-     */
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao

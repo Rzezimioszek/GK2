@@ -40,6 +40,14 @@ object GeodesyMath {
     }
 
     /**
+     * Oblicza azymut w gradach [0, 400).
+     */
+    fun azimuthGrads(from: GeoPoint, to: GeoPoint): Double {
+        val rad = azimuth(from, to)
+        return rad * 200.0 / PI
+    }
+
+    /**
      * Oblicza współrzędne nowego punktu metodą biegunową.
      * Zgodnie z polską konwencją geodezyjną:
      * - Oś X = Północ (North)
