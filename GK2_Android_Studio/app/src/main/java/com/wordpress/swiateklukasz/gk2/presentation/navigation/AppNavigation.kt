@@ -116,12 +116,15 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
-            val viewModel: AzimuthViewModel = viewModel()
+            val viewModel: AzimuthViewModel = viewModel(
+                factory = AzimuthViewModel.Factory(projectId, pointDao)
+            )
             
-            // Uwaga: W produkcyjnej wersji warto przekazać projectId do ViewModelu
-            // np. przez SavedStateHandle lub metodę inicjalizującą.
-            
-            AzimuthScreen(viewModel = viewModel)
+            AzimuthScreen(
+                projectId = projectId,
+                pointDao = pointDao,
+                viewModel = viewModel
+            )
         }
 
         // Ekran metody biegunowej

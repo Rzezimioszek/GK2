@@ -6,18 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
+import java.util.Locale
 
 /**
  * Stan UI dla listy punktów i podglądu mapy/szkicu.
  */
 data class PointListUiState(
     val points: List<GeoPoint> = emptyList(),
+    val selectedPointIds: Set<String> = emptySet(),
     val minX: Double = 0.0,
     val maxX: Double = 0.0,
     val minY: Double = 0.0,
@@ -72,6 +69,34 @@ class PointListViewModel(
                 }
             }
             .launchIn(viewModelScope)
+    }
+
+    fun toggleSelection(pointId: String) {
+        _uiState.update { state ->
+            val newSelection = if (state.selectedPointIds.contains(pointId)) {
+                state.selectedPointIds - pointId
+            } else {
+                state.selectedPointIds + pointId
+            }
+            state.copy(selectedPointIds = newSelection)
+        }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedPointIds = emptySet()) }
+    }
+
+    fun getSelectedPointsFormatted(): String {
+        val state = _uiState.value
+        val selected = state.points.filter { it.id in state.selectedPointIds }
+        if (selected.isEmpty()) return ""
+
+        val sb = StringBuilder()
+        sb.append("ID\tX (N)\tY (E)\tZ (H)\n")
+        selected.forEach { p ->
+            sb.append(String.format(Locale.US, "%s\t%.3f\t%.3f\t%.3f\n", p.id, p.x, p.y, p.z))
+        }
+        return sb.toString()
     }
 
     /**

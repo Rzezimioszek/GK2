@@ -38,10 +38,9 @@ fun AddPointDialog(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(uiState.isSuccess) {
-        if (uiState.isSuccess) {
+    if (uiState.isSuccess) {
+        SideEffect {
             onSuccess()
-            onDismiss()
         }
     }
 

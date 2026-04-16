@@ -1,102 +1,89 @@
 package com.wordpress.swiateklukasz.gk2.presentation.azimuth
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.model.distanceTo2D
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-
+import kotlinx.coroutines.flow.*
 import java.util.Locale
 
-/**
- * Stan interfejsu użytkownika dla ekranu obliczeń azymutu.
- */
 data class AzimuthUiState(
-    val pointAX: String = "",
-    val pointAY: String = "",
-    val pointBX: String = "",
-    val pointBY: String = "",
+    val availablePoints: List<GeoPoint> = emptyList(),
+    val selectedPointA: GeoPoint? = null,
+    val selectedPointB: GeoPoint? = null,
     val resultText: String = "",
     val errorMessage: String? = null
 )
 
-/**
- * ViewModel odpowiedzialny za logikę ekranu obliczania azymutu i odległości.
- */
-class AzimuthViewModel : ViewModel() {
+class AzimuthViewModel(
+    private val projectId: Long,
+    private val pointDao: PointDao
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AzimuthUiState())
     val uiState: StateFlow<AzimuthUiState> = _uiState.asStateFlow()
 
-    /**
-     * Aktualizuje współrzędne Punktu A i czyści błędy.
-     */
-    fun onPointAChanged(x: String, y: String) {
-        _uiState.update {
-            it.copy(
-                pointAX = x,
-                pointAY = y,
-                errorMessage = null
-            )
-        }
+    init {
+        pointDao.getPointsForProject(projectId)
+            .map { entities -> entities.map { it.toDomain() } }
+            .onEach { points ->
+                _uiState.update { it.copy(availablePoints = points) }
+            }
+            .launchIn(viewModelScope)
     }
 
-    /**
-     * Aktualizuje współrzędne Punktu B i czyści błędy.
-     */
-    fun onPointBChanged(x: String, y: String) {
-        _uiState.update {
-            it.copy(
-                pointBX = x,
-                pointBY = y,
-                errorMessage = null
-            )
-        }
+    fun onPointASelected(point: GeoPoint) {
+        _uiState.update { it.copy(selectedPointA = point, errorMessage = null) }
     }
 
-    /**
-     * Wykonuje obliczenia azymutu i odległości na podstawie danych ze stanu.
-     */
+    fun onPointBSelected(point: GeoPoint) {
+        _uiState.update { it.copy(selectedPointB = point, errorMessage = null) }
+    }
+
     fun calculate() {
         val state = _uiState.value
-        
-        try {
-            val ax = state.pointAX.toDouble()
-            val ay = state.pointAY.toDouble()
-            val bx = state.pointBX.toDouble()
-            val by = state.pointBY.toDouble()
+        val pointA = state.selectedPointA
+        val pointB = state.selectedPointB
 
-            val pointA = GeoPoint(x = ax, y = ay, id = "A")
-            val pointB = GeoPoint(x = bx, y = by, id = "B")
+        if (pointA == null || pointB == null) {
+            _uiState.update { it.copy(errorMessage = "Wybierz oba punkty") }
+            return
+        }
 
-            val azimuthRad = GeodesyMath.azimuth(pointA, pointB)
-            val azimuthDeg = Math.toDegrees(azimuthRad)
-            val distance = pointA.distanceTo2D(pointB)
+        if (pointA.id == pointB.id) {
+            _uiState.update { it.copy(errorMessage = "Punkty muszą być różne") }
+            return
+        }
 
-            val formattedResult = String.format(
-                Locale.US,
-                "Azymut: %.4f°\nOdległość: %.4f m",
-                azimuthDeg,
-                distance
+        val azimuthGrad = GeodesyMath.azimuthGrads(pointA, pointB)
+        val distance = pointA.distanceTo2D(pointB)
+
+        val formattedResult = String.format(
+            Locale.US,
+            "Azymut: %.4f g\nOdległość: %.3f m",
+            azimuthGrad,
+            distance
+        )
+
+        _uiState.update {
+            it.copy(
+                resultText = formattedResult,
+                errorMessage = null
             )
+        }
+    }
 
-            _uiState.update {
-                it.copy(
-                    resultText = formattedResult,
-                    errorMessage = null
-                )
-            }
-        } catch (e: NumberFormatException) {
-            _uiState.update {
-                it.copy(errorMessage = "Nieprawidłowe dane wejściowe")
-            }
-        } catch (e: Exception) {
-            _uiState.update {
-                it.copy(errorMessage = e.message ?: "Błąd obliczenia")
-            }
+    class Factory(
+        private val projectId: Long,
+        private val pointDao: PointDao
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return AzimuthViewModel(projectId, pointDao) as T
         }
     }
 }

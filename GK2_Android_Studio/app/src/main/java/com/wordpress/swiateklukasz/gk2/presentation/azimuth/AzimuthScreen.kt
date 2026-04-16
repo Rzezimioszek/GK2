@@ -8,11 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,24 +21,35 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 
 private val OrangeAccent = Color(0xFFFF9800)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AzimuthScreen(
+    projectId: Long,
+    pointDao: PointDao,
     viewModel: AzimuthViewModel,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var showAddPointDialog by remember { mutableStateOf(false) }
 
     val configuration = LocalConfiguration.current
     val isWideScreen = configuration.screenWidthDp > 600
+
+    if (showAddPointDialog) {
+        AddPointDialog(
+            projectId = projectId,
+            pointDao = pointDao,
+            onDismiss = { showAddPointDialog = false },
+            onSuccess = { showAddPointDialog = false }
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -49,11 +58,11 @@ fun AzimuthScreen(
                 title = { Text("Kalkulator Azymutu", fontWeight = FontWeight.Bold) }
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -64,33 +73,37 @@ fun AzimuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    PointInputCard(
+                    PointDropdownCard(
                         title = "Punkt A",
-                        x = uiState.pointAX,
-                        y = uiState.pointAY,
-                        onChanged = { x, y -> viewModel.onPointAChanged(x, y) },
+                        selectedPoint = uiState.selectedPointA,
+                        availablePoints = uiState.availablePoints,
+                        onPointSelected = { viewModel.onPointASelected(it) },
+                        onAddNewPoint = { showAddPointDialog = true },
                         modifier = Modifier.weight(1f)
                     )
-                    PointInputCard(
+                    PointDropdownCard(
                         title = "Punkt B",
-                        x = uiState.pointBX,
-                        y = uiState.pointBY,
-                        onChanged = { x, y -> viewModel.onPointBChanged(x, y) },
+                        selectedPoint = uiState.selectedPointB,
+                        availablePoints = uiState.availablePoints,
+                        onPointSelected = { viewModel.onPointBSelected(it) },
+                        onAddNewPoint = { showAddPointDialog = true },
                         modifier = Modifier.weight(1f)
                     )
                 }
             } else {
-                PointInputCard(
+                PointDropdownCard(
                     title = "Punkt A",
-                    x = uiState.pointAX,
-                    y = uiState.pointAY,
-                    onChanged = { x, y -> viewModel.onPointAChanged(x, y) }
+                    selectedPoint = uiState.selectedPointA,
+                    availablePoints = uiState.availablePoints,
+                    onPointSelected = { viewModel.onPointASelected(it) },
+                    onAddNewPoint = { showAddPointDialog = true }
                 )
-                PointInputCard(
+                PointDropdownCard(
                     title = "Punkt B",
-                    x = uiState.pointBX,
-                    y = uiState.pointBY,
-                    onChanged = { x, y -> viewModel.onPointBChanged(x, y) }
+                    selectedPoint = uiState.selectedPointB,
+                    availablePoints = uiState.availablePoints,
+                    onPointSelected = { viewModel.onPointBSelected(it) },
+                    onAddNewPoint = { showAddPointDialog = true }
                 )
             }
 
@@ -101,21 +114,26 @@ fun AzimuthScreen(
 
             ActionButtons(
                 onCalculate = { viewModel.calculate() },
-                isValid = uiState.pointAX.isNotEmpty() && uiState.pointAY.isNotEmpty() &&
-                        uiState.pointBX.isNotEmpty() && uiState.pointBY.isNotEmpty()
+                isValid = uiState.selectedPointA != null && uiState.selectedPointB != null
             )
+            
+            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PointInputCard(
+fun PointDropdownCard(
     title: String,
-    x: String,
-    y: String,
-    onChanged: (String, String) -> Unit,
+    selectedPoint: GeoPoint?,
+    availablePoints: List<GeoPoint>,
+    onPointSelected: (GeoPoint) -> Unit,
+    onAddNewPoint: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expanded by remember { mutableStateOf(false) }
+
     val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.graphicsLayer {
             renderEffect = RenderEffect.createBlurEffect(15f, 15f, Shader.TileMode.CLAMP).asComposeRenderEffect()
@@ -129,7 +147,6 @@ fun PointInputCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
     ) {
-        // Blur background layer
         Spacer(
             modifier = Modifier
                 .matchParentSize()
@@ -139,27 +156,48 @@ fun PointInputCard(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.Transparent
-            ),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = OrangeAccent)
-                OutlinedTextField(
-                    value = x,
-                    onValueChange = { onChanged(it, y) },
-                    label = { Text("X") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = y,
-                    onValueChange = { onChanged(x, it) },
-                    label = { Text("Y") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = !expanded }
+                ) {
+                    OutlinedTextField(
+                        value = selectedPoint?.let { "${it.id} (${it.x}, ${it.y})" } ?: "Wybierz punkt",
+                        onValueChange = {},
+                        readOnly = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        availablePoints.forEach { point ->
+                            DropdownMenuItem(
+                                text = { Text("${point.id} (X: ${point.x}, Y: ${point.y})") },
+                                onClick = {
+                                    onPointSelected(point)
+                                    expanded = false
+                                }
+                            )
+                        }
+                        HorizontalDivider()
+                        DropdownMenuItem(
+                            text = { Text("➕ Dodaj nowy punkt", color = OrangeAccent, fontWeight = FontWeight.Bold) },
+                            onClick = {
+                                onAddNewPoint()
+                                expanded = false
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -196,13 +234,5 @@ fun ActionButtons(onCalculate: () -> Unit, isValid: Boolean) {
         shape = RoundedCornerShape(16.dp)
     ) {
         Text("OBLICZ", fontWeight = FontWeight.Bold)
-    }
-}
-
-@Preview
-@Composable
-fun AzimuthScreenPreview() {
-    MaterialTheme {
-        ResultCard(resultText = "Azymut: 123.4567\nOdległość: 100.0000", errorMessage = null)
     }
 }

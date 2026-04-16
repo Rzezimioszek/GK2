@@ -48,7 +48,7 @@ fun OrthogonalScreen(
             projectId = projectId,
             pointDao = pointDao,
             onDismiss = { showAddPointDialog = false },
-            onSuccess = { /* Refresh triggered by Flow */ }
+            onSuccess = { showAddPointDialog = false }
         )
     }
 
@@ -68,11 +68,11 @@ fun OrthogonalScreen(
                 }
             )
         }
-    ) { padding ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(paddingValues)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -183,6 +183,8 @@ fun OrthogonalScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }
