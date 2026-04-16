@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
@@ -112,21 +113,7 @@ fun AzimuthScreen(
             }
 
             // WIZUALIZACJA
-            if (uiState.visualization.basePoints.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(300.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CharcoalSurfaceLow)
-                        .padding(16.dp)
-                ) {
-                    GeodesyCanvas(
-                        points = uiState.visualization.basePoints,
-                        lines = uiState.visualization.lines
-                    )
-                }
-            }
+            CalculationVisualizationCard(visualization = uiState.visualization)
 
             ResultCard(
                 resultText = uiState.resultText,

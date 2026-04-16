@@ -10,5 +10,6 @@ data class VisualizationData(
     val basePoints: List<GeoPoint> = emptyList(),
     val resultPoints: List<GeoPoint> = emptyList(),
     val lines: List<Pair<GeoPoint, GeoPoint>> = emptyList(),
-    val circles: List<Pair<GeoPoint, Double>> = emptyList()
+    val circles: List<Pair<GeoPoint, Double>> = emptyList(),
+    val highlightedPoints: List<GeoPoint> = emptyList()
 )

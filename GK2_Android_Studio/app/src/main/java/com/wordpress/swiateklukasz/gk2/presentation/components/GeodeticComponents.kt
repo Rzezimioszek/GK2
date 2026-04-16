@@ -167,6 +167,33 @@ fun GeodeticCard(
 }
 
 /**
+ * Ujednolicony komponent wizualizacji obliczeń.
+ * Zawiera kartę GeodeticCard i dedykowany GeodesyCanvas.
+ */
+@Composable
+fun CalculationVisualizationCard(
+    visualization: com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData,
+    modifier: Modifier = Modifier
+) {
+    if (visualization.basePoints.isNotEmpty() || visualization.resultPoints.isNotEmpty()) {
+        GeodeticCard(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(320.dp)
+        ) {
+            GeodesyCanvas(
+                points = visualization.basePoints,
+                resultPoints = visualization.resultPoints,
+                lines = visualization.lines,
+                circles = visualization.circles,
+                highlightedPoints = visualization.highlightedPoints,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+/**
  * Efekt szkła (Glassmorphism) z blurem dla API 31+.
  */
 @Composable

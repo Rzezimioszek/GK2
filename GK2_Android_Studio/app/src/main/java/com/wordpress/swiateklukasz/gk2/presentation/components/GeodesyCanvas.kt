@@ -7,6 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
@@ -113,6 +116,51 @@ fun GeodesyCanvas(
                 center = point.toOffset(),
                 style = Stroke(width = 2f)
             )
+        }
+
+        // 8. Rysowanie etykiet tekstowych obok punktów
+        val allPointsForLabels = (points + resultPoints).distinct()
+        val labelOffset = 8.dp.toPx()
+
+        drawIntoCanvas { canvas ->
+            val paint = android.graphics.Paint().apply {
+                textSize = 32f
+                isAntiAlias = true
+            }
+
+            val bgPaint = android.graphics.Paint().apply {
+                color = android.graphics.Color.BLACK
+                alpha = 153 // 60% alpha (153/255)
+            }
+
+            allPointsForLabels.forEach { point ->
+                val label = point.name.ifEmpty { point.id }
+                if (label.isNotEmpty()) {
+                    val offset = point.toOffset()
+                    val isHighlighted = highlightedPoints.contains(point)
+
+                    paint.color = if (isHighlighted) GeodeticOrange.toArgb() else android.graphics.Color.WHITE
+                    paint.isFakeBoldText = isHighlighted
+
+                    val bounds = android.graphics.Rect()
+                    paint.getTextBounds(label, 0, label.length, bounds)
+
+                    val textX = offset.x + labelOffset
+                    val textY = offset.y - labelOffset
+
+                    // Rysowanie tła pod tekstem dla czytelności
+                    canvas.nativeCanvas.drawRect(
+                        textX + bounds.left - 4f,
+                        textY + bounds.top - 4f,
+                        textX + bounds.right + 4f,
+                        textY + bounds.bottom + 4f,
+                        bgPaint
+                    )
+
+                    // Rysowanie właściwego tekstu
+                    canvas.nativeCanvas.drawText(label, textX, textY, paint)
+                }
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
@@ -74,30 +75,10 @@ fun AreaScreen(
                 .fillMaxSize()
         ) {
             // CZĘŚĆ 1: Canvas (Wizualizacja)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(CharcoalSurfaceLow)
-                    .padding(16.dp)
-            ) {
-                if (uiState.polygonPoints.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Dodaj min. 3 punkty, aby zobaczyć wielobok",
-                            color = Color.White.copy(alpha = 0.4f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                } else {
-                    GeodesyCanvas(
-                        points = uiState.visualization.basePoints,
-                        lines = uiState.visualization.lines
-                    )
-                }
-            }
+            CalculationVisualizationCard(
+                visualization = uiState.visualization,
+                modifier = Modifier.weight(1f)
+            )
 
             // CZĘŚĆ 2: Wyniki
             Card(

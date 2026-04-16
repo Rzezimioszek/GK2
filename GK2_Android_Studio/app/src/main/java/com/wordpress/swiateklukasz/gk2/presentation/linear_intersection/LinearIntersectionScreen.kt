@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
@@ -127,22 +128,7 @@ fun LinearIntersectionScreen(
             }
 
             // Szkic geometryczny
-            if (uiState.visualization.basePoints.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(300.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CharcoalSurfaceLow)
-                        .padding(16.dp)
-                ) {
-                    GeodesyCanvas(
-                        points = uiState.visualization.basePoints,
-                        resultPoints = uiState.visualization.resultPoints,
-                        circles = uiState.visualization.circles
-                    )
-                }
-            }
+            CalculationVisualizationCard(visualization = uiState.visualization)
 
             // Wyniki
             uiState.possibleResults.forEachIndexed { index, point ->

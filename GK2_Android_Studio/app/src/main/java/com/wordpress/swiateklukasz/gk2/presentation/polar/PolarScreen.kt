@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
@@ -189,23 +190,7 @@ fun PolarScreen(
             }
 
             // WIZUALIZACJA
-            if (uiState.visualization.basePoints.isNotEmpty() || uiState.visualization.resultPoints.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(300.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(CharcoalSurfaceLow)
-                        .padding(16.dp)
-                ) {
-                    GeodesyCanvas(
-                        points = uiState.visualization.basePoints,
-                        resultPoints = uiState.visualization.resultPoints,
-                        lines = uiState.visualization.lines,
-                        highlightedPoints = uiState.visualization.resultPoints
-                    )
-                }
-            }
+            CalculationVisualizationCard(visualization = uiState.visualization)
 
             // Wynik
             uiState.resultPoint?.let { result ->
