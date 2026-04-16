@@ -40,6 +40,12 @@ interface PointDao {
     fun getAllPoints(): Flow<List<PointEntity>>
 
     /**
+     * Pobiera wszystkie punkty przypisane do konkretnego projektu.
+     */
+    @Query("SELECT * FROM points WHERE projectId = :projectId")
+    fun getPointsForProject(projectId: Long): Flow<List<PointEntity>>
+
+    /**
      * Zwraca liczbę punktów przypisanych do danego projektu.
      *
      * @param projectId ID projektu.

@@ -134,10 +134,16 @@ fun ToolGrid(projectId: Long, navController: NavController) {
             onClick = { navController.navigate("orthogonal/$projectId") }
         ),
         ToolItem(
+            title = "Baza Punktów i Szkic",
+            icon = Icons.Default.Settings,
+            enabled = true,
+            onClick = { navController.navigate("points/$projectId") }
+        ),
+        ToolItem(
             title = "Wcięcie liniowe",
             icon = Icons.Default.Settings,
-            enabled = false,
-            onClick = { Toast.makeText(context, "Wkrótce", Toast.LENGTH_SHORT).show() }
+            enabled = true,
+            onClick = { navController.navigate("linear/$projectId") }
         )
     )
 

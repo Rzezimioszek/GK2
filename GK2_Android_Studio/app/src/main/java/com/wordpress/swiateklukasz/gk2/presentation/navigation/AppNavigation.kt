@@ -14,7 +14,9 @@ import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
+import com.wordpress.swiateklukasz.gk2.presentation.point_list.PointListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
 import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
 
@@ -38,6 +40,14 @@ sealed class Screen(val route: String) {
 
     object Orthogonal : Screen("orthogonal/{projectId}") {
         fun createRoute(projectId: Long) = "orthogonal/$projectId"
+    }
+
+    object LinearIntersection : Screen("linear/{projectId}") {
+        fun createRoute(projectId: Long) = "linear/$projectId"
+    }
+
+    object PointList : Screen("points/{projectId}") {
+        fun createRoute(projectId: Long) = "points/$projectId"
     }
 }
 
@@ -122,6 +132,36 @@ fun AppNavigation(
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
             OrthogonalScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran wcięcia liniowego
+        composable(
+            route = Screen.LinearIntersection.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            LinearIntersectionScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran bazy punktów i szkicu
+        composable(
+            route = Screen.PointList.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            PointListScreen(
                 projectId = projectId,
                 navController = navController,
                 pointDao = pointDao

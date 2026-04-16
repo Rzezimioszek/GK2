@@ -134,4 +134,62 @@ object GeodesyMath {
             z = pointA.z
         )
     }
+
+    /**
+     * Oblicza współrzędne przecięcia dwóch okręgów (wcięcia liniowego).
+     * Zgodnie z polską konwencją geodezyjną:
+     * - Oś X = Północ (North)
+     * - Oś Y = Wschód (East)
+     *
+     * @param pointA Środek pierwszego okręgu.
+     * @param pointB Środek drugiego okręgu.
+     * @param distanceA Promień pierwszego okręgu (odległość od A).
+     * @param distanceB Promień drugiego okręgu (odległość od B).
+     * @return Para punktów (P1, P2) lub null, jeśli okręgi się nie przecinają.
+     */
+    fun calculateLinearIntersection(
+        pointA: GeoPoint,
+        pointB: GeoPoint,
+        distanceA: Double,
+        distanceB: Double
+    ): Pair<GeoPoint, GeoPoint>? {
+        // 1. Odległość między punktami
+        val dx = pointB.x - pointA.x
+        val dy = pointB.y - pointA.y
+        val d = kotlin.math.sqrt(dx * dx + dy * dy)
+
+        // 2. Sprawdzenie warunku przecięcia
+        if (d > distanceA + distanceB) return null
+        if (d < kotlin.math.abs(distanceA - distanceB)) return null
+        if (d == 0.0) return null
+
+        // 3. Punkt pośredni
+        val a = (distanceA * distanceA - distanceB * distanceB + d * d) / (2 * d)
+        val h = kotlin.math.sqrt(kotlin.math.max(0.0, distanceA * distanceA - a * a))
+
+        // 4. Punkt bazowy
+        val xm = pointA.x + a * dx / d
+        val ym = pointA.y + a * dy / d
+
+        // 5. Dwa rozwiązania (przesunięcie prostopadłe)
+        val rx = -dy * (h / d)
+        val ry = dx * (h / d)
+
+        val p1 = GeoPoint(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "P1",
+            x = xm + rx,
+            y = ym + ry,
+            z = pointA.z
+        )
+        val p2 = GeoPoint(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "P2",
+            x = xm - rx,
+            y = ym - ry,
+            z = pointA.z
+        )
+
+        return Pair(p1, p2)
+    }
 }

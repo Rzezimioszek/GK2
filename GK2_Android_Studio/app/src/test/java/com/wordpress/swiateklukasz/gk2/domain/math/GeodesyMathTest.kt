@@ -2,6 +2,8 @@ package com.wordpress.swiateklukasz.gk2.domain.math
 
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.math.PI
 
@@ -135,5 +137,47 @@ class GeodesyMathTest {
         
         assertEquals(expectedX, result.x, tolerance)
         assertEquals(expectedY, result.y, tolerance)
+    }
+
+    @Test
+    fun linearIntersectionTwoPoints() {
+        val pointA = GeoPoint(x = 0.0, y = 0.0, id = "A")
+        val pointB = GeoPoint(x = 100.0, y = 0.0, id = "B") // Linia A->B wzdłuż X (Północ)
+        val tolerance = 1e-4
+
+        // Szukamy punktów oddalonych o 100 od A i 100 od B
+        // Powinny być w x = 50, y = +/- sqrt(100^2 - 50^2) = +/- 86.6025
+        val result = GeodesyMath.calculateLinearIntersection(pointA, pointB, 100.0, 100.0)
+
+        assertNotNull(result)
+        val (p1, p2) = result!!
+        
+        assertEquals(50.0, p1.x, tolerance)
+        assertEquals(86.60254, p1.y, tolerance)
+        
+        assertEquals(50.0, p2.x, tolerance)
+        assertEquals(-86.60254, p2.y, tolerance)
+    }
+
+    @Test
+    fun linearIntersectionNoResultTooFar() {
+        val pointA = GeoPoint(x = 0.0, y = 0.0, id = "A")
+        val pointB = GeoPoint(x = 100.0, y = 0.0, id = "B")
+        
+        // Odległość między A i B wynosi 100. Suma promieni 40+40=80 < 100. Brak przecięcia.
+        val result = GeodesyMath.calculateLinearIntersection(pointA, pointB, 40.0, 40.0)
+        
+        assertNull(result)
+    }
+
+    @Test
+    fun linearIntersectionNoResultInside() {
+        val pointA = GeoPoint(x = 0.0, y = 0.0, id = "A")
+        val pointB = GeoPoint(x = 10.0, y = 0.0, id = "B")
+        
+        // B jest wewnątrz okręgu A (r=100). Okrąg B (r=40) nie dosięga brzegu A.
+        val result = GeodesyMath.calculateLinearIntersection(pointA, pointB, 100.0, 40.0)
+        
+        assertNull(result)
     }
 }
