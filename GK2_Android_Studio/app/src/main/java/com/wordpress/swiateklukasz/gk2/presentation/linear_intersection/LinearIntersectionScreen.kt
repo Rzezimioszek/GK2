@@ -121,6 +121,26 @@ fun LinearIntersectionScreen(
                 }
             }
 
+            // Szkic geometryczny
+            if (uiState.possibleResults.size == 2 &&
+                uiState.selectedPointA != null &&
+                uiState.selectedPointB != null
+            ) {
+                GlassCard {
+                    LinearIntersectionSketch(
+                        pointA = uiState.selectedPointA!!,
+                        pointB = uiState.selectedPointB!!,
+                        distanceA = uiState.distanceA.toDoubleOrNull() ?: 0.0,
+                        distanceB = uiState.distanceB.toDoubleOrNull() ?: 0.0,
+                        solutions = uiState.possibleResults,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(300.dp)
+                            .padding(16.dp)
+                    )
+                }
+            }
+
             // Wyniki
             uiState.possibleResults.forEachIndexed { index, point ->
                 ResultCard(
