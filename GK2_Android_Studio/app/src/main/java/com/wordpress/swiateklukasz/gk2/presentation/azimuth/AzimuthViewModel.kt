@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.model.distanceTo2D
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import java.util.Locale
 
@@ -16,7 +17,8 @@ data class AzimuthUiState(
     val selectedPointA: GeoPoint? = null,
     val selectedPointB: GeoPoint? = null,
     val resultText: String = "",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 class AzimuthViewModel(
@@ -72,7 +74,11 @@ class AzimuthViewModel(
         _uiState.update {
             it.copy(
                 resultText = formattedResult,
-                errorMessage = null
+                errorMessage = null,
+                visualization = VisualizationData(
+                    basePoints = listOf(pointA, pointB),
+                    lines = listOf(pointA to pointB)
+                )
             )
         }
     }

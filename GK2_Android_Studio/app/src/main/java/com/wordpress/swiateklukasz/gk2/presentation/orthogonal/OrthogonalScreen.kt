@@ -28,7 +28,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
+import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +57,7 @@ fun OrthogonalScreen(
     }
 
     Scaffold(
+        containerColor = CharcoalBase,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Domiar Ortogonalny", fontWeight = FontWeight.Bold) },
@@ -154,11 +159,30 @@ fun OrthogonalScreen(
                     Button(
                         onClick = { viewModel.calculateAndSave() },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800)),
+                        colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("OBLICZ I ZAPISZ", fontWeight = FontWeight.Bold)
+                        Text("OBLICZ I ZAPISZ", fontWeight = FontWeight.Bold, color = CharcoalBase)
                     }
+                }
+            }
+
+            // WIZUALIZACJA
+            if (uiState.visualization.basePoints.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(CharcoalSurfaceLow)
+                        .padding(16.dp)
+                ) {
+                    GeodesyCanvas(
+                        points = uiState.visualization.basePoints,
+                        resultPoints = uiState.visualization.resultPoints,
+                        lines = uiState.visualization.lines,
+                        highlightedPoints = uiState.visualization.resultPoints
+                    )
                 }
             }
 

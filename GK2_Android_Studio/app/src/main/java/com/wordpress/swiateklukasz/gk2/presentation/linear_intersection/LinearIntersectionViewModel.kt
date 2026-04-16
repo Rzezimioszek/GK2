@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +28,8 @@ data class LinearIntersectionUiState(
     val distanceA: String = "",
     val distanceB: String = "",
     val possibleResults: List<GeoPoint> = emptyList(),
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 class LinearIntersectionViewModel(
@@ -109,14 +111,23 @@ class LinearIntersectionViewModel(
                 _uiState.update { 
                     it.copy(
                         errorMessage = "Okręgi się nie przecinają",
-                        possibleResults = emptyList()
+                        possibleResults = emptyList(),
+                        visualization = VisualizationData()
                     )
                 }
             } else {
                 _uiState.update { 
                     it.copy(
                         possibleResults = listOf(results.first, results.second),
-                        errorMessage = null
+                        errorMessage = null,
+                        visualization = VisualizationData(
+                            basePoints = listOf(pointA, pointB),
+                            resultPoints = listOf(results.first, results.second),
+                            circles = listOf(
+                                pointA to distA,
+                                pointB to distB
+                            )
+                        )
                     )
                 }
             }
@@ -144,7 +155,8 @@ class LinearIntersectionViewModel(
                     it.copy(
                         possibleResults = emptyList(),
                         distanceA = "",
-                        distanceB = ""
+                        distanceB = "",
+                        visualization = VisualizationData()
                     ) 
                 }
             } catch (e: Exception) {

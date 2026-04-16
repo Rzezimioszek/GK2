@@ -27,6 +27,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
+import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +45,7 @@ fun LinearIntersectionScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
+        containerColor = CharcoalBase,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Wcięcie Liniowe", fontWeight = FontWeight.Bold) },
@@ -113,30 +118,28 @@ fun LinearIntersectionScreen(
                     Button(
                         onClick = { viewModel.calculate() },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800)),
+                        colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("OBLICZ", fontWeight = FontWeight.Bold)
+                        Text("OBLICZ", fontWeight = FontWeight.Bold, color = CharcoalBase)
                     }
                 }
             }
 
             // Szkic geometryczny
-            if (uiState.possibleResults.size == 2 &&
-                uiState.selectedPointA != null &&
-                uiState.selectedPointB != null
-            ) {
-                GlassCard {
-                    LinearIntersectionSketch(
-                        pointA = uiState.selectedPointA!!,
-                        pointB = uiState.selectedPointB!!,
-                        distanceA = uiState.distanceA.toDoubleOrNull() ?: 0.0,
-                        distanceB = uiState.distanceB.toDoubleOrNull() ?: 0.0,
-                        solutions = uiState.possibleResults,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(300.dp)
-                            .padding(16.dp)
+            if (uiState.visualization.basePoints.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(CharcoalSurfaceLow)
+                        .padding(16.dp)
+                ) {
+                    GeodesyCanvas(
+                        points = uiState.visualization.basePoints,
+                        resultPoints = uiState.visualization.resultPoints,
+                        circles = uiState.visualization.circles
                     )
                 }
             }
@@ -173,17 +176,17 @@ fun ResultCard(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFFF9800)
+                color = GeodeticOrange
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
             
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("X [N]:", fontWeight = FontWeight.Medium)
-                Text(String.format("%.3f", point.x), fontWeight = FontWeight.Bold)
+                Text("X [N]:", fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))
+                Text(String.format("%.3f", point.x), fontWeight = FontWeight.Bold, color = Color.White)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Y [E]:", fontWeight = FontWeight.Medium)
-                Text(String.format("%.3f", point.y), fontWeight = FontWeight.Bold)
+                Text("Y [E]:", fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))
+                Text(String.format("%.3f", point.y), fontWeight = FontWeight.Bold, color = Color.White)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -200,10 +203,10 @@ fun ResultCard(
                 onClick = { if (pointName.isNotBlank()) onSave(pointName) },
                 enabled = pointName.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF9800)),
+                colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("ZAPISZ TEN PUNKT", fontWeight = FontWeight.Bold)
+                Text("ZAPISZ TEN PUNKT", fontWeight = FontWeight.Bold, color = CharcoalBase)
             }
         }
     }

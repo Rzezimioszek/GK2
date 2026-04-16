@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointEntity
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -20,7 +21,8 @@ data class AngularIntersectionUiState(
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null,
-    val isSuccess: Boolean = false
+    val isSuccess: Boolean = false,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 class AngularIntersectionViewModel(
@@ -93,7 +95,21 @@ class AngularIntersectionViewModel(
                     z = a.z
                 )
                 pointDao.upsert(entity)
-                _uiState.update { it.copy(isSuccess = true, resultPoint = result) }
+                val finalResultPoint = result.copy(name = name)
+                _uiState.update { 
+                    it.copy(
+                        isSuccess = true, 
+                        resultPoint = finalResultPoint,
+                        visualization = VisualizationData(
+                            basePoints = listOf(a, b),
+                            resultPoints = listOf(finalResultPoint),
+                            lines = listOf(
+                                a to finalResultPoint,
+                                b to finalResultPoint
+                            )
+                        )
+                    ) 
+                }
             }
         }
     }

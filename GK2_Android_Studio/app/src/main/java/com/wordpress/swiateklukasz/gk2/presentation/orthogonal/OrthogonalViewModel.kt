@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +29,8 @@ data class OrthogonalUiState(
     val offset: String = "",
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 /**
@@ -124,7 +126,15 @@ class OrthogonalViewModel(
                         errorMessage = null,
                         chainage = "",
                         offset = "",
-                        newPointName = ""
+                        newPointName = "",
+                        visualization = VisualizationData(
+                            basePoints = listOf(pointA, pointB),
+                            resultPoints = listOf(resultGeoPoint),
+                            lines = listOf(
+                                pointA to pointB,
+                                pointA to resultGeoPoint // Opcjonalnie: pokazuje relację do bazy
+                            )
+                        )
                     ) 
                 }
             }

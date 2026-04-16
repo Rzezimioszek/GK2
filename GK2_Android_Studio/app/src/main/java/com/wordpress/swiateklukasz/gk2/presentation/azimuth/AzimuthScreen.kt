@@ -24,7 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
+import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
 
 private val OrangeAccent = Color(0xFFFF9800)
 
@@ -53,6 +56,7 @@ fun AzimuthScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = CharcoalBase,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Kalkulator Azymutu", fontWeight = FontWeight.Bold) }
@@ -103,8 +107,25 @@ fun AzimuthScreen(
                     selectedPoint = uiState.selectedPointB,
                     availablePoints = uiState.availablePoints,
                     onPointSelected = { viewModel.onPointBSelected(it) },
-                    onAddNewPoint = { showAddPointDialog = true }
+                    onAddNewPoint = { showAddPointDialog = false }
                 )
+            }
+
+            // WIZUALIZACJA
+            if (uiState.visualization.basePoints.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(300.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(CharcoalSurfaceLow)
+                        .padding(16.dp)
+                ) {
+                    GeodesyCanvas(
+                        points = uiState.visualization.basePoints,
+                        lines = uiState.visualization.lines
+                    )
+                }
             }
 
             ResultCard(

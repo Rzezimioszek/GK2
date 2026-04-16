@@ -7,13 +7,15 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 
 data class AreaUiState(
     val availablePoints: List<GeoPoint> = emptyList(),
     val polygonPoints: List<GeoPoint> = emptyList(),
     val areaM2: Double = 0.0,
-    val areaHa: Double = 0.0
+    val areaHa: Double = 0.0,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 class AreaViewModel(
@@ -40,7 +42,8 @@ class AreaViewModel(
             currentState.copy(
                 polygonPoints = updatedPoints,
                 areaM2 = newArea,
-                areaHa = newArea / 10000.0
+                areaHa = newArea / 10000.0,
+                visualization = createVisualization(updatedPoints)
             )
         }
     }
@@ -52,7 +55,8 @@ class AreaViewModel(
             currentState.copy(
                 polygonPoints = updatedPoints,
                 areaM2 = newArea,
-                areaHa = newArea / 10000.0
+                areaHa = newArea / 10000.0,
+                visualization = createVisualization(updatedPoints)
             )
         }
     }
@@ -62,9 +66,24 @@ class AreaViewModel(
             it.copy(
                 polygonPoints = emptyList(),
                 areaM2 = 0.0,
-                areaHa = 0.0
+                areaHa = 0.0,
+                visualization = VisualizationData()
             )
         }
+    }
+
+    private fun createVisualization(points: List<GeoPoint>): VisualizationData {
+        if (points.size < 2) return VisualizationData(basePoints = points)
+        
+        val lines = points.zipWithNext().toMutableList()
+        if (points.size > 2) {
+            lines.add(points.last() to points.first())
+        }
+        
+        return VisualizationData(
+            basePoints = points,
+            lines = lines
+        )
     }
 
     class Factory(

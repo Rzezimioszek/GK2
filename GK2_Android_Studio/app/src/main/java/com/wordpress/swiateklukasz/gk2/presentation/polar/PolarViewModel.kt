@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,7 +36,8 @@ data class PolarUiState(
     val angle: String = "",
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val visualization: VisualizationData = VisualizationData()
 )
 
 /**
@@ -155,7 +157,12 @@ class PolarViewModel(
                         distance = "",
                         azimuth = "",
                         angle = "",
-                        newPointName = ""
+                        newPointName = "",
+                        visualization = VisualizationData(
+                            basePoints = listOfNotNull(startPoint, state.referencePoint),
+                            resultPoints = listOf(resultGeoPoint),
+                            lines = listOf(startPoint to resultGeoPoint)
+                        )
                     ) 
                 }
             }
