@@ -1,32 +1,17 @@
 package com.wordpress.swiateklukasz.gk2.presentation.project_menu
 
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
-import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,13 +20,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
+import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlinx.coroutines.flow.*
 
-private val OrangeAccent = Color(0xFFFF9800)
-
-/**
- * ViewModel dla ekranu menu projektu.
- */
 class ProjectMenuViewModel(
     private val projectId: Long,
     private val projectDao: ProjectDao
@@ -69,7 +52,7 @@ class ProjectMenuViewModel(
 fun ProjectMenuScreen(
     projectId: Long,
     navController: NavController,
-    projectDao: ProjectDao // Przekazywane tymczasowo w braku DI
+    projectDao: ProjectDao
 ) {
     val viewModel: ProjectMenuViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
@@ -82,14 +65,22 @@ fun ProjectMenuScreen(
     val projectName by viewModel.projectName.collectAsState()
 
     Scaffold(
+        containerColor = CharcoalBase,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(projectName, fontWeight = FontWeight.Bold) },
+            TopAppBar(
+                title = { },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack, 
+                            contentDescription = "Wstecz",
+                            tint = InverseSurface
+                        )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = CharcoalBase
+                )
             )
         }
     ) { paddingValues ->
@@ -97,15 +88,30 @@ fun ProjectMenuScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 24.dp)
         ) {
+            // HERO SECTION
+            Spacer(modifier = Modifier.height(24.dp))
+            
             Text(
-                text = "Narzędzia geodezyjne",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 16.dp)
+                text = projectName.uppercase(),
+                style = MaterialTheme.typography.displayLarge,
+                color = InverseSurface,
+                lineHeight = 62.sp
             )
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            Box(modifier = Modifier.fillMaxWidth()) {
+                TechnicalBadge(
+                    text = "ENGINEERING MODE ACTIVE",
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                )
+            }
 
+            Spacer(modifier = Modifier.height(48.dp))
+
+            // TOOLS GRID (Asymetryczny wygląd przez różną wysokość kafelków)
             ToolGrid(projectId = projectId, navController = navController)
         }
     }
@@ -113,133 +119,53 @@ fun ProjectMenuScreen(
 
 @Composable
 fun ToolGrid(projectId: Long, navController: NavController) {
-    val context = LocalContext.current
     val tools = listOf(
-        ToolItem(
-            title = "Azymut i Odległość",
-            icon = Icons.Default.Info,
-            enabled = true,
-            onClick = { navController.navigate("azimuth/$projectId") }
-        ),
-        ToolItem(
-            title = "Metoda Biegunowa",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("polar/$projectId") }
-        ),
-        ToolItem(
-            title = "Domiar Ortogonalny",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("orthogonal/$projectId") }
-        ),
-        ToolItem(
-            title = "Baza Punktów i Szkic",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("points/$projectId") }
-        ),
-        ToolItem(
-            title = "Kąt z trzech punktów",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("angle/$projectId") }
-        ),
-        ToolItem(
-            title = "Wcięcie liniowe",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("linear/$projectId") }
-        ),
-        ToolItem(
-            title = "Wcięcie kątowe",
-            icon = Icons.Default.Settings,
-            enabled = true,
-            onClick = { navController.navigate("angular/$projectId") }
-        ),
-        ToolItem(
-            title = "Pole powierzchni",
-            icon = Icons.Default.Info,
-            enabled = true,
-            onClick = { navController.navigate("area/$projectId") }
-        )
+        ToolItem("Azymut i Odległość", Icons.Default.Explore, "azimuth/$projectId"),
+        ToolItem("Metoda Biegunowa", Icons.Default.AdsClick, "polar/$projectId"),
+        ToolItem("Domiar Ortogonalny", Icons.Default.Straighten, "orthogonal/$projectId"),
+        ToolItem("Baza Punktów i Szkic", Icons.Default.Map, "points/$projectId"),
+        ToolItem("Kąt z 3 punktów", Icons.Default.ChangeHistory, "angle/$projectId"),
+        ToolItem("Wcięcie liniowe", Icons.Default.FilterCenterFocus, "linear/$projectId"),
+        ToolItem("Wcięcie kątowe", Icons.Default.Architecture, "angular/$projectId"),
+        ToolItem("Pole powierzchni", Icons.Default.SquareFoot, "area/$projectId")
     )
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 150.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        columns = GridCells.Fixed(2),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 32.dp)
     ) {
-        items(tools) { tool ->
-            ToolCard(tool)
-        }
-    }
-}
-
-@Composable
-fun ToolCard(tool: ToolItem) {
-    val alpha = if (tool.enabled) 1f else 0.5f
-    
-    GlassContainer(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .clickable(enabled = tool.enabled) { tool.onClick() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = tool.icon,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = OrangeAccent.copy(alpha = alpha)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = tool.title,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-        }
-    }
-}
-
-@Composable
-fun GlassContainer(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.graphicsLayer {
-            renderEffect = RenderEffect.createBlurEffect(15f, 15f, Shader.TileMode.CLAMP).asComposeRenderEffect()
-        }
-    } else {
-        Modifier.blur(10.dp)
-    }
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-    ) {
-        Spacer(
-            modifier = Modifier
-                .matchParentSize()
-                .then(glassModifier)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.4f))
-        )
-
-        Surface(
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            content()
+        itemsIndexed(tools) { index, tool ->
+            // Asymetria wysokości kafelków
+            val itemHeight = if (index % 3 == 0) 200.dp else 160.dp
+            
+            GeodeticCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(itemHeight),
+                onClick = { navController.navigate(tool.route) }
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Icon(
+                        imageVector = tool.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = if (index == 0) GeodeticOrange else InverseSurface.copy(alpha = 0.6f)
+                    )
+                    
+                    Text(
+                        text = tool.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = InverseSurface,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 22.sp
+                    )
+                }
+            }
         }
     }
 }
@@ -247,6 +173,5 @@ fun GlassContainer(
 data class ToolItem(
     val title: String,
     val icon: ImageVector,
-    val enabled: Boolean,
-    val onClick: () -> Unit
+    val route: String
 )

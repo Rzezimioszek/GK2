@@ -167,7 +167,7 @@ fun PointDropdownCard(
                     onExpandedChange = { expanded = !expanded }
                 ) {
                     OutlinedTextField(
-                        value = selectedPoint?.let { "${it.id} (${it.x}, ${it.y})" } ?: "Wybierz punkt",
+                        value = selectedPoint?.let { "${it.name} (${it.x}, ${it.y})" } ?: "Wybierz punkt",
                         onValueChange = {},
                         readOnly = true,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -181,7 +181,7 @@ fun PointDropdownCard(
                     ) {
                         availablePoints.forEach { point ->
                             DropdownMenuItem(
-                                text = { Text("${point.id} (X: ${point.x}, Y: ${point.y})") },
+                                text = { Text("${point.name} (X: ${point.x}, Y: ${point.y})") },
                                 onClick = {
                                     onPointSelected(point)
                                     expanded = false

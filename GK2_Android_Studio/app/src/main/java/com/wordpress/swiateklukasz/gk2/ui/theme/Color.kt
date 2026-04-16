@@ -2,10 +2,13 @@ package com.wordpress.swiateklukasz.gk2.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val GeodeticOrange = Color(0xFFFF5C00)
+val GeodeticOrangeLight = Color(0xFFFFB59A)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val CharcoalBase = Color(0xFF121212)
+val CharcoalSurface = Color(0xFF131313)
+val CharcoalSurfaceLow = Color(0xFF1C1B1B)
+val CharcoalSurfaceHigh = Color(0xFF2A2A2A)
+
+// Light mode
+val InverseSurface = Color(0xFFE5E2E1)
