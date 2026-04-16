@@ -192,4 +192,87 @@ object GeodesyMath {
 
         return Pair(p1, p2)
     }
+
+    /**
+     * Oblicza kąt poziom mierzony w prawo między lewym a prawym punktem.
+     * Zgodnie z polską konwencją geodezyjną:
+     * - Kąt liczony w prawo (zgodnie z ruchem wskazówek zegara) od lewego punktu (lewego ramienia).
+     *
+     * @param leftPoint Punkt lewy (lewe ramię).
+     * @param vertexPoint Punkt wierzchołkowy (stanowisko).
+     * @param rightPoint Punkt prawy (prawe ramię).
+     * @return Kąt w gradach [0, 400).
+     */
+    fun calculateAngle(
+        leftPoint: GeoPoint,
+        vertexPoint: GeoPoint,
+        rightPoint: GeoPoint
+    ): Double {
+        val azLeft = azimuthGrads(vertexPoint, leftPoint)
+        val azRight = azimuthGrads(vertexPoint, rightPoint)
+
+        var angle = azRight - azLeft
+        if (angle < 0) angle += 400.0
+
+        return angle
+    }
+
+    /**
+     * Oblicza współrzędne punktu metodą wcięcia kątowego (wzór cotangensowy Hausbrandta).
+     *
+     * @param pointA Punkt bazowy A.
+     * @param pointB Punkt bazowy B.
+     * @param angleAlphaGrads Kąt alfa przy punkcie A (mierzony od AB w prawo).
+     * @param angleBetaGrads Kąt beta przy punkcie B (mierzony od BA w lewo).
+     * @return Punkt wcięcia lub null w przypadku błędu (np. punkty pokrywają się).
+     */
+    fun calculateAngularIntersection(
+        pointA: GeoPoint,
+        pointB: GeoPoint,
+        angleAlphaGrads: Double,
+        angleBetaGrads: Double
+    ): GeoPoint? {
+        val alphaRad = angleAlphaGrads * PI / 200.0
+        val betaRad = angleBetaGrads * PI / 200.0
+
+        val ctgA = 1.0 / kotlin.math.tan(alphaRad)
+        val ctgB = 1.0 / kotlin.math.tan(betaRad)
+
+        val denominator = ctgA + ctgB
+        if (kotlin.math.abs(denominator) < 1e-12) return null
+
+        val x = (pointA.x * ctgB + pointB.x * ctgA + (pointB.y - pointA.y)) / denominator
+        val y = (pointA.y * ctgB + pointB.y * ctgA + (pointA.x - pointB.x)) / denominator
+
+        return GeoPoint(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "W",
+            x = x,
+            y = y,
+            z = pointA.z
+        )
+    }
+
+    /**
+     * Oblicza pole powierzchni wieloboku wzorem Gaussa.
+     *
+     * @param points Lista punktów tworzących wielobok (w kolejności obchodu).
+     * @return Pole powierzchni w m2.
+     */
+    fun calculateArea(points: List<GeoPoint>): Double {
+        if (points.size < 3) return 0.0
+        
+        var sum = 0.0
+        val n = points.size
+
+        for (i in points.indices) {
+            val prev = points[(i - 1 + n) % n]
+            val next = points[(i + 1) % n]
+
+            // Wzór Gaussa: 2F = suma(Xi * (Yi+1 - Yi-1))
+            sum += points[i].x * (next.y - prev.y)
+        }
+
+        return kotlin.math.abs(sum) / 2.0
+    }
 }

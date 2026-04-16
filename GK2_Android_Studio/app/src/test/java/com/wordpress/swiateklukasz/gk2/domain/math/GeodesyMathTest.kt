@@ -180,4 +180,31 @@ class GeodesyMathTest {
         
         assertNull(result)
     }
+
+    @Test
+    fun calculateAngleShouldBeCorrect() {
+        val s = GeoPoint(x = 0.0, y = 0.0, id = "S")
+        val l = GeoPoint(x = 0.0, y = -100.0, id = "L") // West (300g)
+        val p = GeoPoint(x = 100.0, y = 0.0, id = "P") // North (0g)
+        
+        // Angle P - L = 0 - 300 = -300 -> 100g
+        val angle = GeodesyMath.calculateAngle(l, s, p)
+        assertEquals(100.0, angle, delta)
+    }
+
+    @Test
+    fun angularIntersectionShouldBeCorrect() {
+        // Trójkąt równoboczny o boku 100
+        val a = GeoPoint(x = 0.0, y = 0.0, id = "A")
+        val b = GeoPoint(x = 100.0, y = 0.0, id = "B") // AB na osi X
+        
+        // Kąty 60 stopni = 66.6667 gradów
+        val angle = 66.66666666666667
+        val result = GeodesyMath.calculateAngularIntersection(a, b, angle, angle)
+        
+        assertNotNull(result)
+        // Wysokość trójkąta równobocznego: 100 * sqrt(3)/2 = 86.6025
+        assertEquals(50.0, result!!.x, 1e-4)
+        assertEquals(86.6025, result.y, 1e-4)
+    }
 }

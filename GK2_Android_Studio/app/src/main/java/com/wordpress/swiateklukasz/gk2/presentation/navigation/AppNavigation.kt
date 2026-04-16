@@ -13,6 +13,10 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
+import com.wordpress.swiateklukasz.gk2.presentation.angle.AngleScreen
+import com.wordpress.swiateklukasz.gk2.presentation.angular_intersection.AngularIntersectionScreen
+import com.wordpress.swiateklukasz.gk2.presentation.area.AreaScreen
+import com.wordpress.swiateklukasz.gk2.presentation.area.AreaViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
@@ -48,6 +52,18 @@ sealed class Screen(val route: String) {
 
     object PointList : Screen("points/{projectId}") {
         fun createRoute(projectId: Long) = "points/$projectId"
+    }
+
+    object Angle : Screen("angle/{projectId}") {
+        fun createRoute(projectId: Long) = "angle/$projectId"
+    }
+
+    object AngularIntersection : Screen("angular/{projectId}") {
+        fun createRoute(projectId: Long) = "angular/$projectId"
+    }
+
+    object Area : Screen("area/{projectId}") {
+        fun createRoute(projectId: Long) = "area/$projectId"
     }
 }
 
@@ -165,6 +181,53 @@ fun AppNavigation(
                 projectId = projectId,
                 navController = navController,
                 pointDao = pointDao
+            )
+        }
+
+        // Ekran kąta z trzech punktów
+        composable(
+            route = Screen.Angle.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            AngleScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran wcięcia kątowego (Hausbrandt)
+        composable(
+            route = Screen.AngularIntersection.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            AngularIntersectionScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran pola powierzchni (Gauss)
+        composable(
+            route = Screen.Area.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val viewModel: AreaViewModel = viewModel(
+                factory = AreaViewModel.Factory(projectId, pointDao)
+            )
+            AreaScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
             )
         }
     }

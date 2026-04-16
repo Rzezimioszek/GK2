@@ -140,10 +140,28 @@ fun ToolGrid(projectId: Long, navController: NavController) {
             onClick = { navController.navigate("points/$projectId") }
         ),
         ToolItem(
+            title = "Kąt z trzech punktów",
+            icon = Icons.Default.Settings,
+            enabled = true,
+            onClick = { navController.navigate("angle/$projectId") }
+        ),
+        ToolItem(
             title = "Wcięcie liniowe",
             icon = Icons.Default.Settings,
             enabled = true,
             onClick = { navController.navigate("linear/$projectId") }
+        ),
+        ToolItem(
+            title = "Wcięcie kątowe",
+            icon = Icons.Default.Settings,
+            enabled = true,
+            onClick = { navController.navigate("angular/$projectId") }
+        ),
+        ToolItem(
+            title = "Pole powierzchni",
+            icon = Icons.Default.Info,
+            enabled = true,
+            onClick = { navController.navigate("area/$projectId") }
         )
     )
 
