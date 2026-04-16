@@ -59,7 +59,7 @@ class AddPointViewModel(
         val zVal = state.z.replace(',', '.').toDoubleOrNull() ?: 0.0
 
         if (xVal == null || yVal == null) {
-            _uiState.update { it.copy(errorMessage = "Nieprawidłowy format współrzędnych") }
+            _uiState.update { it.copy(errorMessage = "Nieprawidłowe współrzędne") }
             return
         }
 

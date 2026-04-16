@@ -128,6 +128,12 @@ fun ToolGrid(projectId: Long, navController: NavController) {
             onClick = { navController.navigate("polar/$projectId") }
         ),
         ToolItem(
+            title = "Domiar Ortogonalny",
+            icon = Icons.Default.Settings,
+            enabled = true,
+            onClick = { navController.navigate("orthogonal/$projectId") }
+        ),
+        ToolItem(
             title = "Wcięcie liniowe",
             icon = Icons.Default.Settings,
             enabled = false,

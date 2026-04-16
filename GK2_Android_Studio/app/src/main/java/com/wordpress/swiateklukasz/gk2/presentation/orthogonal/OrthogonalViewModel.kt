@@ -1,0 +1,153 @@
+package com.wordpress.swiateklukasz.gk2.presentation.orthogonal
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.toDomain
+import com.wordpress.swiateklukasz.gk2.data.local.toEntity
+import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * Stan UI dla ekranu metody ortogonalnej (domiarów).
+ */
+data class OrthogonalUiState(
+    val points: List<GeoPoint> = emptyList(),
+    val selectedPointA: GeoPoint? = null,
+    val selectedPointB: GeoPoint? = null,
+    val chainage: String = "",
+    val offset: String = "",
+    val newPointName: String = "",
+    val resultPoint: GeoPoint? = null,
+    val errorMessage: String? = null
+)
+
+/**
+ * ViewModel obsługujący obliczenia metody ortogonalnej i ich zapis do bazy danych.
+ */
+class OrthogonalViewModel(
+    private val projectId: Long,
+    private val pointDao: PointDao
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(OrthogonalUiState())
+    val uiState: StateFlow<OrthogonalUiState> = _uiState.asStateFlow()
+
+    init {
+        loadPoints()
+    }
+
+    private fun loadPoints() {
+        pointDao.getAllPoints()
+            .onEach { entities ->
+                val projectPoints = entities
+                    .filter { it.projectId == projectId }
+                    .map { it.toDomain() }
+                _uiState.update { it.copy(points = projectPoints) }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun onPointASelected(point: GeoPoint) {
+        _uiState.update { it.copy(selectedPointA = point, errorMessage = null) }
+    }
+
+    fun onPointBSelected(point: GeoPoint) {
+        _uiState.update { it.copy(selectedPointB = point, errorMessage = null) }
+    }
+
+    fun onChainageChanged(value: String) {
+        _uiState.update { it.copy(chainage = value, errorMessage = null) }
+    }
+
+    fun onOffsetChanged(value: String) {
+        _uiState.update { it.copy(offset = value, errorMessage = null) }
+    }
+
+    fun onNewPointNameChanged(name: String) {
+        _uiState.update { it.copy(newPointName = name) }
+    }
+
+    /**
+     * Wykonuje obliczenia metody ortogonalnej i zapisuje wynik.
+     */
+    fun calculateAndSave() {
+        val state = _uiState.value
+        val pointA = state.selectedPointA
+        val pointB = state.selectedPointB
+        val chStr = state.chainage.replace(',', '.')
+        val offStr = state.offset.replace(',', '.')
+        val name = state.newPointName.ifBlank { "D-${UUID.randomUUID().toString().take(4)}" }
+
+        // 1. Walidacja
+        if (pointA == null || pointB == null) {
+            _uiState.update { it.copy(errorMessage = "Wybierz oba punkty osnowy (A i B)") }
+            return
+        }
+
+        if (pointA.id == pointB.id) {
+            _uiState.update { it.copy(errorMessage = "Punkt A i B muszą być różne") }
+            return
+        }
+
+        try {
+            val chainage = chStr.toDoubleOrNull() ?: throw NumberFormatException()
+            val offset = offStr.toDoubleOrNull() ?: throw NumberFormatException()
+
+            viewModelScope.launch {
+                // 2. Obliczenie
+                val resultGeoPoint = GeodesyMath.calculateOrthogonalPoint(
+                    pointA = pointA,
+                    pointB = pointB,
+                    chainage = chainage,
+                    offset = offset,
+                    newPointId = UUID.randomUUID().toString()
+                ).copy(name = name)
+
+                // 3. Zapis do bazy (projectId z konstruktora)
+                val entity = resultGeoPoint.toEntity(projectId)
+                pointDao.upsert(entity)
+
+                // 4. Aktualizacja stanu
+                _uiState.update { 
+                    it.copy(
+                        resultPoint = resultGeoPoint,
+                        errorMessage = null,
+                        chainage = "",
+                        offset = "",
+                        newPointName = ""
+                    ) 
+                }
+            }
+        } catch (e: NumberFormatException) {
+            _uiState.update { it.copy(errorMessage = "Nieprawidłowy format danych liczbowych") }
+        } catch (e: Exception) {
+            _uiState.update { it.copy(errorMessage = "Błąd: ${e.message}") }
+        }
+    }
+
+    /**
+     * Fabryka dla OrthogonalViewModel.
+     */
+    class Factory(
+        private val projectId: Long,
+        private val pointDao: PointDao
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(OrthogonalViewModel::class.java)) {
+                return OrthogonalViewModel(projectId, pointDao) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class")
+        }
+    }
+}

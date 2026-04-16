@@ -1,10 +1,6 @@
 package com.wordpress.swiateklukasz.gk2.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -13,12 +9,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
-import com.wordpress.swiateklukasz.gk2.data.SessionManager
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
 import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
 import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
 
@@ -39,6 +35,10 @@ sealed class Screen(val route: String) {
     object Polar : Screen("polar/{projectId}") {
         fun createRoute(projectId: Long) = "polar/$projectId"
     }
+
+    object Orthogonal : Screen("orthogonal/{projectId}") {
+        fun createRoute(projectId: Long) = "orthogonal/$projectId"
+    }
 }
 
 /**
@@ -52,7 +52,8 @@ fun AppNavigation(
     navController: NavHostController,
     projectRepository: ProjectRepository,
     projectDao: ProjectDao,
-    pointDao: PointDao
+    pointDao: PointDao,
+    modifier: Modifier
 ) {
     NavHost(
         navController = navController,
@@ -106,6 +107,21 @@ fun AppNavigation(
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
             PolarScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran metody ortogonalnej
+        composable(
+            route = Screen.Orthogonal.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            OrthogonalScreen(
                 projectId = projectId,
                 navController = navController,
                 pointDao = pointDao

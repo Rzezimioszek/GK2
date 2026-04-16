@@ -59,7 +59,17 @@ class PolarViewModel(
                 val projectPoints = entities
                     .filter { it.projectId == projectId }
                     .map { it.toDomain() }
-                _uiState.update { it.copy(points = projectPoints) }
+                
+                _uiState.update { currentState ->
+                    val newPoint = if (projectPoints.size > currentState.points.size) {
+                        projectPoints.lastOrNull()
+                    } else null
+
+                    currentState.copy(
+                        points = projectPoints,
+                        selectedPoint = newPoint ?: currentState.selectedPoint
+                    )
+                }
             }
             .launchIn(viewModelScope)
     }

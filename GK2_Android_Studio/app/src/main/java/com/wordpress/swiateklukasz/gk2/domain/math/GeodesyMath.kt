@@ -82,4 +82,56 @@ object GeodesyMath {
             z = startPoint.z
         )
     }
+
+    /**
+     * Oblicza współrzędne nowego punktu metodą ortogonalną (domiaru).
+     * Zgodnie z polską konwencją geodezyjną:
+     * - Oś X = Północ (North)
+     * - Oś Y = Wschód (East)
+     * - chainage: odległość od punktu A w kierunku B
+     * - offset: dodatni (+) w PRAWO, ujemny (-) w LEWO
+     *
+     * @param pointA Punkt początkowy linii osnowy.
+     * @param pointB Punkt końcowy linii osnowy.
+     * @param chainage Bieżąca (odległość wzdłuż linii).
+     * @param offset Domiar (odległość prostopadła).
+     * @param newPointId Identyfikator nowego punktu.
+     * @return Nowy punkt o obliczonych współrzędnych.
+     */
+    fun calculateOrthogonalPoint(
+        pointA: GeoPoint,
+        pointB: GeoPoint,
+        chainage: Double,
+        offset: Double,
+        newPointId: String
+    ): GeoPoint {
+        // 1. Oblicz azymut A->B (w radianach)
+        val deltaX = pointB.x - pointA.x
+        val deltaY = pointB.y - pointA.y
+        val azimuth = atan2(deltaY, deltaX)
+
+        // 2. Przyrosty dla chainage (wzdłuż linii)
+        val dX1 = chainage * cos(azimuth)
+        val dY1 = chainage * sin(azimuth)
+
+        // 3. Azymut prostopadły (w prawo: +90 stopni = +PI/2)
+        val perpendicularAzimuth = azimuth + PI / 2.0
+
+        // 4. Przyrosty dla offset (prostopadle)
+        val dX2 = offset * cos(perpendicularAzimuth)
+        val dY2 = offset * sin(perpendicularAzimuth)
+
+        // 5. Współrzędne wynikowe
+        val x = pointA.x + dX1 + dX2
+        val y = pointA.y + dY1 + dY2
+
+        // 6. Wynik
+        return GeoPoint(
+            id = newPointId,
+            name = newPointId,
+            x = x,
+            y = y,
+            z = pointA.z
+        )
+    }
 }
