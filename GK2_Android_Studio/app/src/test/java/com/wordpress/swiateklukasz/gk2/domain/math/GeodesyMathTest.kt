@@ -207,4 +207,42 @@ class GeodesyMathTest {
         assertEquals(50.0, result!!.x, 1e-4)
         assertEquals(86.6025, result.y, 1e-4)
     }
+
+    @Test
+    fun resectionShouldBeCorrect() {
+        // Known points
+        val l = GeoPoint(x = 100.0, y = 0.0, id = "L")
+        val m = GeoPoint(x = 100.0, y = 100.0, id = "M")
+        val r = GeoPoint(x = 0.0, y = 100.0, id = "R")
+        
+        // Target Point P(50, 0)
+        // Azimuths from P(50, 0):
+        // P -> L(100, 0): dX=50, dY=0 -> 0g
+        // P -> M(100, 100): dX=50, dY=100 -> atan2(100, 50) = 1.1071487 rad = 70.483276g
+        // P -> R(0, 100): dX=-50, dY=100 -> atan2(100, -50) = 2.0344439 rad = 129.516724g
+        
+        // a1 (L-P-M) = azPM - azPL = 70.483276g - 0g = 70.483276g
+        // a2 (M-P-R) = azPR - azPM = 129.516724g - 70.483276g = 59.033448g
+        
+        val result = GeodesyMath.calculateResection(l, m, r, 70.483276, 59.033448)
+        
+        assertNotNull(result)
+        assertEquals(50.0, result!!.x, 1e-4)
+        assertEquals(0.0, result.y, 1e-4)
+    }
+
+    @Test
+    fun resectionShouldReturnNullForDangerCircle() {
+        // Known points
+        val l = GeoPoint(x = 100.0, y = 0.0, id = "L")
+        val m = GeoPoint(x = 100.0, y = 100.0, id = "M")
+        val r = GeoPoint(x = 0.0, y = 100.0, id = "R")
+        
+        // Point P(0,0) lies on the circumcircle of LMR
+        // a1 (L-P-M) = 50g
+        // a2 (M-P-R) = 50g
+        
+        val result = GeodesyMath.calculateResection(l, m, r, 50.0, 50.0)
+        assertNull(result)
+    }
 }

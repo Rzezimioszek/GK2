@@ -21,6 +21,8 @@ import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
 import com.wordpress.swiateklukasz.gk2.presentation.point_list.PointListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.point_on_line.PointOnLineScreen
+import com.wordpress.swiateklukasz.gk2.presentation.resection.ResectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
 import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
 
@@ -64,6 +66,14 @@ sealed class Screen(val route: String) {
 
     object Area : Screen("area/{projectId}") {
         fun createRoute(projectId: Long) = "area/$projectId"
+    }
+
+    object PointOnLine : Screen("point_on_line/{projectId}") {
+        fun createRoute(projectId: Long) = "point_on_line/$projectId"
+    }
+
+    object Resection : Screen("resection/{projectId}") {
+        fun createRoute(projectId: Long) = "resection/$projectId"
     }
 }
 
@@ -231,6 +241,36 @@ fun AppNavigation(
             AreaScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Ekran punktu na prostej
+        composable(
+            route = Screen.PointOnLine.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            PointOnLineScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
+            )
+        }
+
+        // Ekran wcięcia wstecz (Tienstra)
+        composable(
+            route = Screen.Resection.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            ResectionScreen(
+                projectId = projectId,
+                navController = navController,
+                pointDao = pointDao
             )
         }
     }

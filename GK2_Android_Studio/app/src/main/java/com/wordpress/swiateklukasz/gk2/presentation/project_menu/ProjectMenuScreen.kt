@@ -127,7 +127,9 @@ fun ToolGrid(projectId: Long, navController: NavController) {
         ToolItem("Kąt z 3 punktów", Icons.Default.ChangeHistory, "angle/$projectId"),
         ToolItem("Wcięcie liniowe", Icons.Default.FilterCenterFocus, "linear/$projectId"),
         ToolItem("Wcięcie kątowe", Icons.Default.Architecture, "angular/$projectId"),
-        ToolItem("Pole powierzchni", Icons.Default.SquareFoot, "area/$projectId")
+        ToolItem("Pole powierzchni", Icons.Default.SquareFoot, "area/$projectId"),
+        ToolItem("Punkt na prostej", Icons.Default.LineAxis, "point_on_line/$projectId"),
+        ToolItem("Wcięcie wstecz", Icons.Default.LocationSearching, "resection/$projectId")
     )
 
     LazyVerticalGrid(

@@ -119,7 +119,7 @@ fun AngularIntersectionScreen(
                         singleLine = true
                     )
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     AngularPointDropdown(
                         label = "Punkt B",
@@ -137,7 +137,7 @@ fun AngularIntersectionScreen(
                         singleLine = true
                     )
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedTextField(
                         value = uiState.newPointName,

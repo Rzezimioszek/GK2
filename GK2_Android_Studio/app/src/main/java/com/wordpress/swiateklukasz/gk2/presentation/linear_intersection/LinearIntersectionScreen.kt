@@ -94,7 +94,7 @@ fun LinearIntersectionScreen(
                         singleLine = true
                     )
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     PointDropdown(
                         label = "Punkt B",
@@ -164,7 +164,6 @@ fun ResultCard(
                 fontWeight = FontWeight.Bold,
                 color = GeodeticOrange
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
             
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("X [N]:", fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))

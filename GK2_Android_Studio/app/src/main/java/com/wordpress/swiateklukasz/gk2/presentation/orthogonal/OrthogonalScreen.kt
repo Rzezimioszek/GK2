@@ -119,7 +119,7 @@ fun OrthogonalScreen(
                         Text("DODAJ NOWY PUNKT OSNOWY", color = Color(0xFFFF9800))
                     }
 
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = "Miary",
@@ -182,10 +182,6 @@ fun OrthogonalScreen(
                             text = "Wynik: ${result.name}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                         )
                         ResultRow(label = "X [N]:", value = String.format("%.3f", result.x))
                         ResultRow(label = "Y [E]:", value = String.format("%.3f", result.y))

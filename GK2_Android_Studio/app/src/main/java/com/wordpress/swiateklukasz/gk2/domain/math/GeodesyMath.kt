@@ -241,8 +241,8 @@ object GeodesyMath {
         val denominator = ctgA + ctgB
         if (kotlin.math.abs(denominator) < 1e-12) return null
 
-        val x = (pointA.x * ctgB + pointB.x * ctgA + (pointB.y - pointA.y)) / denominator
-        val y = (pointA.y * ctgB + pointB.y * ctgA + (pointA.x - pointB.x)) / denominator
+        val x = (pointA.x * ctgB + pointB.x * ctgA + (pointA.y - pointB.y)) / denominator
+        val y = (pointA.y * ctgB + pointB.y * ctgA + (pointB.x - pointA.x)) / denominator
 
         return GeoPoint(
             id = java.util.UUID.randomUUID().toString(),
@@ -250,6 +250,94 @@ object GeodesyMath {
             x = x,
             y = y,
             z = pointA.z
+        )
+    }
+
+    /**
+     * Oblicza współrzędne punktu na prostej wyznaczonej przez dwa punkty.
+     *
+     * @param pointA Punkt początkowy.
+     * @param pointB Punkt końcowy wyznaczający kierunek.
+     * @param distanceFromA Odległość od punktu A w kierunku B.
+     * @return Nowy punkt na prostej.
+     */
+    fun calculatePointOnLine(
+        pointA: GeoPoint,
+        pointB: GeoPoint,
+        distanceFromA: Double
+    ): GeoPoint {
+        val az = azimuth(pointA, pointB)
+        
+        val dX = distanceFromA * cos(az)
+        val dY = distanceFromA * sin(az)
+        
+        return GeoPoint(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "P",
+            x = pointA.x + dX,
+            y = pointA.y + dY,
+            z = pointA.z
+        )
+    }
+
+    /**
+     * Oblicza współrzędne punktu metodą wcięcia wstecz (metoda Tienstra).
+     *
+     * @param pointL Punkt lewy.
+     * @param pointM Punkt środkowy.
+     * @param pointR Punkt prawy.
+     * @param angleAlphaGrads Kąt alfa (L - P - M) mierzony w prawo.
+     * @param angleBetaGrads Kąt beta (M - P - R) mierzony w prawo.
+     * @return Punkt wcięcia lub null w przypadku błędu (np. okrąg niebezpieczeństwa).
+     */
+    fun calculateResection(
+        pointL: GeoPoint,
+        pointM: GeoPoint,
+        pointR: GeoPoint,
+        angleAlphaGrads: Double,
+        angleBetaGrads: Double
+    ): GeoPoint? {
+        val a1 = angleAlphaGrads * PI / 200.0
+        val a2 = angleBetaGrads * PI / 200.0
+        val a3 = 2 * PI - (a1 + a2)
+
+        // Obliczamy kąty wewnętrzne trójkąta bazy LMR w tych punktach
+        // angleL: kąt przy wierzchołku L (M-L-R)
+        // angleM: kąt przy wierzchołku M (R-M-L)
+        // angleR: kąt przy wierzchołku R (L-R-M)
+
+        fun getInteriorAngle(vertex: GeoPoint, p1: GeoPoint, p2: GeoPoint): Double {
+            val az1 = azimuth(vertex, p1)
+            val az2 = azimuth(vertex, p2)
+            var diff = az2 - az1
+            while (diff < 0) diff += 2 * PI
+            while (diff >= 2 * PI) diff -= 2 * PI
+            // Kąt wewnętrzny trójkąta musi być mniejszy od PI (zakładając trójkąt wypukły)
+            return if (diff > PI) 2 * PI - diff else diff
+        }
+
+        val angleL = getInteriorAngle(pointL, pointR, pointM)
+        val angleM = getInteriorAngle(pointM, pointL, pointR)
+        val angleR = getInteriorAngle(pointR, pointM, pointL)
+
+        // Tienstra Weights
+        // wL = 1 / (cot(L) - cot(a2)) where a2 is the observed angle OPPOSITE to L (M-P-R)
+        val wL = 1.0 / (1.0/kotlin.math.tan(angleL) - 1.0/kotlin.math.tan(a2))
+        val wM = 1.0 / (1.0/kotlin.math.tan(angleM) - 1.0/kotlin.math.tan(a3))
+        val wR = 1.0 / (1.0/kotlin.math.tan(angleR) - 1.0/kotlin.math.tan(a1))
+
+        val sumW = wL + wM + wR
+        if (kotlin.math.abs(sumW) < 1e-10 || sumW.isNaN() || sumW.isInfinite()) return null
+
+        val x = (wL * pointL.x + wM * pointM.x + wR * pointR.x) / sumW
+        val y = (wL * pointL.y + wM * pointM.y + wR * pointR.y) / sumW
+
+        return GeoPoint(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "P",
+            x = x,
+            y = y,
+            z = pointM.z
         )
     }
 

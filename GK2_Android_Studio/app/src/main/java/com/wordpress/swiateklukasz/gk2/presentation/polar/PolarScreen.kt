@@ -110,7 +110,7 @@ fun PolarScreen(
                     Text(
                         text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFFFF9800)
+                        color = GeodeticOrange
                     )
 
                     PointDropdown(
@@ -204,10 +204,6 @@ fun PolarScreen(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 4.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                        )
                         ResultRow(label = "X [N]:", value = String.format("%.3f", result.x))
                         ResultRow(label = "Y [E]:", value = String.format("%.3f", result.y))
                     }
@@ -263,7 +259,7 @@ fun PointDropdown(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             }
             DropdownMenuItem(
-                text = { Text("➕ Dodaj nowy punkt", color = Color(0xFFFF9800), fontWeight = FontWeight.Bold) },
+                text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
                 onClick = {
                     expanded = false
                     onAddPointClicked()
