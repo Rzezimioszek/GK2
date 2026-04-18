@@ -40,8 +40,9 @@ fun LinearIntersectionScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
     val viewModel: LinearIntersectionViewModel = viewModel(
-        factory = LinearIntersectionViewModel.Factory(projectId, pointDao)
+        factory = LinearIntersectionViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
     )
     val uiState by viewModel.uiState.collectAsState()
 

@@ -3,12 +3,16 @@ package com.wordpress.swiateklukasz.gk2.presentation.area
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class AreaUiState(
     val availablePoints: List<GeoPoint> = emptyList(),
@@ -20,7 +24,8 @@ data class AreaUiState(
 
 class AreaViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AreaUiState())
@@ -72,6 +77,24 @@ class AreaViewModel(
         }
     }
 
+    fun saveToHistory() {
+        val state = _uiState.value
+        if (state.polygonPoints.size < 3) return
+
+        viewModelScope.launch {
+            val pointsList = state.polygonPoints.joinToString(", ") { it.name }
+            historyDao.insert(
+                CalculationHistoryEntity(
+                    projectId = projectId,
+                    calculationType = "Pole powierzchni",
+                    inputData = "Punkty: [$pointsList]",
+                    resultSummary = "P = ${String.format(Locale.US, "%.2f", state.areaM2)} m2 (${String.format(Locale.US, "%.4f", state.areaHa)} ha)",
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
     private fun createVisualization(points: List<GeoPoint>): VisualizationData {
         if (points.size < 2) return VisualizationData(basePoints = points)
         
@@ -88,11 +111,12 @@ class AreaViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AreaViewModel(projectId, pointDao) as T
+            return AreaViewModel(projectId, pointDao, historyDao) as T
         }
     }
 }

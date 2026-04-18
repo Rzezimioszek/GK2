@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.orthogonal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
@@ -38,7 +40,8 @@ data class OrthogonalUiState(
  */
 class OrthogonalViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OrthogonalUiState())
@@ -119,6 +122,16 @@ class OrthogonalViewModel(
                 val entity = resultGeoPoint.toEntity(projectId)
                 pointDao.upsert(entity)
 
+                // Zapisz historię
+                historyDao.insert(
+                    CalculationHistoryEntity(
+                        projectId = projectId,
+                        calculationType = "DOMIAR ORTOGONALNY",
+                        inputData = "A=${pointA.name}, B=${pointB.name}, B=${state.chainage}m, O=${state.offset}m",
+                        resultSummary = "${resultGeoPoint.name}: X=${String.format("%.2f", resultGeoPoint.x)}, Y=${String.format("%.2f", resultGeoPoint.y)}"
+                    )
+                )
+
                 // 4. Aktualizacja stanu
                 _uiState.update { 
                     it.copy(
@@ -150,12 +163,13 @@ class OrthogonalViewModel(
      */
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(OrthogonalViewModel::class.java)) {
-                return OrthogonalViewModel(projectId, pointDao) as T
+                return OrthogonalViewModel(projectId, pointDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

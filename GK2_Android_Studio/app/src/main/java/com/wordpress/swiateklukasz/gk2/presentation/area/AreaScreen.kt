@@ -25,20 +25,30 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
+import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AreaScreen(
-    viewModel: AreaViewModel,
+    projectId: Long,
+    pointDao: PointDao,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
+    val viewModel: AreaViewModel = viewModel(
+        factory = AreaViewModel.Factory(projectId, pointDao, historyDao)
+    )
     val uiState by viewModel.uiState.collectAsState()
     var showPointDialog by remember { mutableStateOf(false) }
 
@@ -53,8 +63,11 @@ fun AreaScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.clearPolygon() }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Wyczyść", tint = GeodeticOrange)
+                    IconButton(onClick = { 
+                        viewModel.saveToHistory()
+                        viewModel.clearPolygon() 
+                    }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Zapisz i wyczyść", tint = GeodeticOrange)
                     }
                 }
             )

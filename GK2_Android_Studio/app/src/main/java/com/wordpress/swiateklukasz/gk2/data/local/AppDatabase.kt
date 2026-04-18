@@ -10,8 +10,8 @@ import androidx.room.RoomDatabase
  * @property PointEntity Rejestracja encji punktów.
  */
 @Database(
-    entities = [PointEntity::class, ProjectEntity::class],
-    version = 2,
+    entities = [PointEntity::class, ProjectEntity::class, CalculationHistoryEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,6 +25,11 @@ abstract class AppDatabase : RoomDatabase() {
      * Zwraca interfejs DAO do operacji na projektach.
      */
     abstract fun projectDao(): ProjectDao
+
+    /**
+     * Zwraca interfejs DAO do operacji na historii obliczeń.
+     */
+    abstract fun calculationHistoryDao(): CalculationHistoryDao
 
     companion object {
         @Volatile

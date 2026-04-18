@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.azimuth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
@@ -10,6 +12,7 @@ import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.model.distanceTo2D
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 data class AzimuthUiState(
@@ -23,7 +26,8 @@ data class AzimuthUiState(
 
 class AzimuthViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AzimuthUiState())
@@ -81,15 +85,27 @@ class AzimuthViewModel(
                 )
             )
         }
+
+        viewModelScope.launch {
+            historyDao.insert(
+                CalculationHistoryEntity(
+                    projectId = projectId,
+                    calculationType = "AZYMUT I ODLEGŁOŚĆ",
+                    inputData = "A=${pointA.name}, B=${pointB.name}",
+                    resultSummary = "Az=${String.format(Locale.US, "%.4f", azimuthGrad)}g, d=${String.format(Locale.US, "%.3f", distance)}m"
+                )
+            )
+        }
     }
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AzimuthViewModel(projectId, pointDao) as T
+            return AzimuthViewModel(projectId, pointDao, historyDao) as T
         }
     }
 }

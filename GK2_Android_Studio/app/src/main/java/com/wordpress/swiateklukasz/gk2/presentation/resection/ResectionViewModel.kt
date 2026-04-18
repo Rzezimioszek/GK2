@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.resection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
@@ -39,7 +41,8 @@ data class ResectionUiState(
  */
 class ResectionViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ResectionUiState())
@@ -118,6 +121,16 @@ class ResectionViewModel(
                     val entity = resultGeoPoint.toEntity(projectId)
                     pointDao.upsert(entity)
 
+                    // Zapisz historię
+                    historyDao.insert(
+                        CalculationHistoryEntity(
+                            projectId = projectId,
+                            calculationType = "WCIĘCIE WSTECZ",
+                            inputData = "L=${pL.name}, M=${pM.name}, R=${pR.name}, α=${state.angleAlpha}g, β=${state.angleBeta}g",
+                            resultSummary = "${resultGeoPoint.name}: X=${String.format("%.2f", resultGeoPoint.x)}, Y=${String.format("%.2f", resultGeoPoint.y)}"
+                        )
+                    )
+
                     _uiState.update { 
                         it.copy(
                             resultPoint = resultGeoPoint,
@@ -145,12 +158,13 @@ class ResectionViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(ResectionViewModel::class.java)) {
-                return ResectionViewModel(projectId, pointDao) as T
+                return ResectionViewModel(projectId, pointDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

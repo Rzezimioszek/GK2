@@ -42,8 +42,9 @@ fun OrthogonalScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
     val viewModel: OrthogonalViewModel = viewModel(
-        factory = OrthogonalViewModel.Factory(projectId, pointDao)
+        factory = OrthogonalViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
     )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }

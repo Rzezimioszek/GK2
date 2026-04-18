@@ -34,8 +34,9 @@ fun AngleScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
     val viewModel: AngleViewModel = viewModel(
-        factory = AngleViewModel.Factory(projectId, pointDao)
+        factory = AngleViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
     )
     val uiState by viewModel.uiState.collectAsState()
 

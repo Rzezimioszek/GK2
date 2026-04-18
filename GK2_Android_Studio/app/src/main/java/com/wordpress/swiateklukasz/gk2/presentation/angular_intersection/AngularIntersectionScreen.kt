@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
@@ -34,6 +36,7 @@ import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,8 +46,10 @@ fun AngularIntersectionScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val context = LocalContext.current
+    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
     val viewModel: AngularIntersectionViewModel = viewModel(
-        factory = AngularIntersectionViewModel.Factory(projectId, pointDao)
+        factory = AngularIntersectionViewModel.Factory(projectId, pointDao, historyDao)
     )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }

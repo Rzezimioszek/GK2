@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.polar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
@@ -45,7 +47,8 @@ data class PolarUiState(
  */
 class PolarViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PolarUiState())
@@ -150,6 +153,20 @@ class PolarViewModel(
                 val entity = resultGeoPoint.toEntity(projectId)
                 pointDao.upsert(entity)
 
+                // Zapisz historię
+                val inputData = when (state.mode) {
+                    PolarMode.CLASSIC -> "A=${startPoint.name}, Az=${state.azimuth}g, d=${state.distance}m"
+                    PolarMode.WITH_REFERENCE -> "A=${startPoint.name}, R=${state.referencePoint?.name}, K=${state.angle}g, d=${state.distance}m"
+                }
+                historyDao.insert(
+                    CalculationHistoryEntity(
+                        projectId = projectId,
+                        calculationType = "METODA BIEGUNOWA",
+                        inputData = inputData,
+                        resultSummary = "${resultGeoPoint.name}: X=${String.format("%.2f", resultGeoPoint.x)}, Y=${String.format("%.2f", resultGeoPoint.y)}"
+                    )
+                )
+
                 _uiState.update { 
                     it.copy(
                         resultPoint = resultGeoPoint,
@@ -177,12 +194,13 @@ class PolarViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PolarViewModel::class.java)) {
-                return PolarViewModel(projectId, pointDao) as T
+                return PolarViewModel(projectId, pointDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

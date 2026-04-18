@@ -42,8 +42,9 @@ fun PolarScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
     val viewModel: PolarViewModel = viewModel(
-        factory = PolarViewModel.Factory(projectId, pointDao)
+        factory = PolarViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
     )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }

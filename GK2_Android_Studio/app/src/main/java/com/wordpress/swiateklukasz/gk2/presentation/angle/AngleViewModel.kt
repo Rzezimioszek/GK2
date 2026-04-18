@@ -3,11 +3,15 @@ package com.wordpress.swiateklukasz.gk2.presentation.angle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class AngleUiState(
     val points: List<GeoPoint> = emptyList(),
@@ -21,7 +25,8 @@ data class AngleUiState(
 
 class AngleViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AngleUiState())
@@ -74,15 +79,27 @@ class AngleViewModel(
                 errorMessage = null
             )
         }
+
+        viewModelScope.launch {
+            historyDao.insert(
+                CalculationHistoryEntity(
+                    projectId = projectId,
+                    calculationType = "KĄT Z 3 PUNKTÓW",
+                    inputData = "L=${left.name}, W=${vertex.name}, P=${right.name}",
+                    resultSummary = "Kąt: ${String.format(Locale.US, "%.4f", grads)}g"
+                )
+            )
+        }
     }
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AngleViewModel(projectId, pointDao) as T
+            return AngleViewModel(projectId, pointDao, historyDao) as T
         }
     }
 }

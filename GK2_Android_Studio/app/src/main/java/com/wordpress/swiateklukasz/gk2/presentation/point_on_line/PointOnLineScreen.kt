@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
@@ -26,6 +27,7 @@ import com.wordpress.swiateklukasz.gk2.presentation.polar.PointDropdown
 import com.wordpress.swiateklukasz.gk2.presentation.polar.ResultRow
 import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,8 +36,10 @@ fun PointOnLineScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val context = LocalContext.current
+    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
     val viewModel: PointOnLineViewModel = viewModel(
-        factory = PointOnLineViewModel.Factory(projectId, pointDao)
+        factory = PointOnLineViewModel.Factory(projectId, pointDao, historyDao)
     )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }

@@ -24,7 +24,10 @@ import com.wordpress.swiateklukasz.gk2.presentation.point_list.PointListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.point_on_line.PointOnLineScreen
 import com.wordpress.swiateklukasz.gk2.presentation.resection.ResectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
+import com.wordpress.swiateklukasz.gk2.presentation.history.HistoryScreen
+import com.wordpress.swiateklukasz.gk2.presentation.history.HistoryViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 
 /**
  * Definicja tras ekranów w aplikacji.
@@ -74,6 +77,10 @@ sealed class Screen(val route: String) {
 
     object Resection : Screen("resection/{projectId}") {
         fun createRoute(projectId: Long) = "resection/$projectId"
+    }
+
+    object History : Screen("history/{projectId}") {
+        fun createRoute(projectId: Long) = "history/$projectId"
     }
 }
 
@@ -126,8 +133,9 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
             val viewModel: AzimuthViewModel = viewModel(
-                factory = AzimuthViewModel.Factory(projectId, pointDao)
+                factory = AzimuthViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
             )
             
             AzimuthScreen(
@@ -235,11 +243,9 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
-            val viewModel: AreaViewModel = viewModel(
-                factory = AreaViewModel.Factory(projectId, pointDao)
-            )
             AreaScreen(
-                viewModel = viewModel,
+                projectId = projectId,
+                pointDao = pointDao,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -271,6 +277,24 @@ fun AppNavigation(
                 projectId = projectId,
                 navController = navController,
                 pointDao = pointDao
+            )
+        }
+
+        // Ekran historii obliczeń
+        composable(
+            route = Screen.History.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: HistoryViewModel = viewModel(
+                factory = HistoryViewModel.Factory(projectId, database.calculationHistoryDao())
+            )
+            HistoryScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
             )
         }
     }

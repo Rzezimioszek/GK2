@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.linear_intersection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
@@ -34,7 +36,8 @@ data class LinearIntersectionUiState(
 
 class LinearIntersectionViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LinearIntersectionUiState())
@@ -150,6 +153,16 @@ class LinearIntersectionViewModel(
                 )
                 pointDao.upsert(pointToSave.toEntity(projectId))
                 
+                // Zapisz historię
+                historyDao.insert(
+                    CalculationHistoryEntity(
+                        projectId = projectId,
+                        calculationType = "WCIĘCIE LINIOWE",
+                        inputData = "A=${_uiState.value.selectedPointA?.name}, B=${_uiState.value.selectedPointB?.name}, dA=${_uiState.value.distanceA}m, dB=${_uiState.value.distanceB}m",
+                        resultSummary = "${pointToSave.name}: X=${String.format("%.2f", pointToSave.x)}, Y=${String.format("%.2f", pointToSave.y)}"
+                    )
+                )
+
                 // Czyścimy wyniki po zapisie
                 _uiState.update { 
                     it.copy(
@@ -167,12 +180,13 @@ class LinearIntersectionViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(LinearIntersectionViewModel::class.java)) {
-                return LinearIntersectionViewModel(projectId, pointDao) as T
+                return LinearIntersectionViewModel(projectId, pointDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

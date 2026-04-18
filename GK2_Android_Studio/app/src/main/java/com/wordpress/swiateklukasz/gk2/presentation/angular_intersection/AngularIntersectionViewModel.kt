@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.angular_intersection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.PointEntity
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
@@ -27,7 +29,8 @@ data class AngularIntersectionUiState(
 
 class AngularIntersectionViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AngularIntersectionUiState())
@@ -96,6 +99,18 @@ class AngularIntersectionViewModel(
                 )
                 pointDao.upsert(entity)
                 val finalResultPoint = result.copy(name = name)
+                
+                // History logging
+                historyDao.insert(
+                    CalculationHistoryEntity(
+                        projectId = projectId,
+                        calculationType = "Wcięcie kątowe",
+                        inputData = "A=${a.name}, B=${b.name}, \u03B1=${state.alpha}g, \u03B2=${state.beta}g",
+                        resultSummary = "P=$name (X=${String.format("%.3f", result.x)}, Y=${String.format("%.3f", result.y)})",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+
                 _uiState.update { 
                     it.copy(
                         isSuccess = true, 
@@ -116,11 +131,12 @@ class AngularIntersectionViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AngularIntersectionViewModel(projectId, pointDao) as T
+            return AngularIntersectionViewModel(projectId, pointDao, historyDao) as T
         }
     }
 }

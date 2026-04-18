@@ -3,6 +3,8 @@ package com.wordpress.swiateklukasz.gk2.presentation.point_on_line
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
+import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -37,7 +40,8 @@ data class PointOnLineUiState(
  */
 class PointOnLineViewModel(
     private val projectId: Long,
-    private val pointDao: PointDao
+    private val pointDao: PointDao,
+    private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PointOnLineUiState())
@@ -102,6 +106,17 @@ class PointOnLineViewModel(
                 val entity = resultGeoPoint.toEntity(projectId)
                 pointDao.upsert(entity)
 
+                // History logging
+                historyDao.insert(
+                    CalculationHistoryEntity(
+                        projectId = projectId,
+                        calculationType = "Punkt na prostej",
+                        inputData = "A=${pointA.name}, B=${pointB.name}, d=$distance m",
+                        resultSummary = "P=$name (X=${String.format(Locale.US, "%.3f", resultGeoPoint.x)}, Y=${String.format(Locale.US, "%.3f", resultGeoPoint.y)})",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+
                 _uiState.update { 
                     it.copy(
                         resultPoint = resultGeoPoint,
@@ -125,12 +140,13 @@ class PointOnLineViewModel(
 
     class Factory(
         private val projectId: Long,
-        private val pointDao: PointDao
+        private val pointDao: PointDao,
+        private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PointOnLineViewModel::class.java)) {
-                return PointOnLineViewModel(projectId, pointDao) as T
+                return PointOnLineViewModel(projectId, pointDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }
