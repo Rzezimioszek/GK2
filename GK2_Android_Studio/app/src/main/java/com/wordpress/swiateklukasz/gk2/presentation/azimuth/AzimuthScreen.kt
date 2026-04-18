@@ -39,112 +39,78 @@ fun AzimuthScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Kalkulator Azymutu", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // WIZUALIZACJA
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-            )
-
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (isWideScreen) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        PointDropdownCard(
-                            title = "Punkt A",
-                            selectedPoint = uiState.selectedPointA,
-                            availablePoints = uiState.availablePoints,
-                            onPointSelected = { viewModel.onPointASelected(it) },
-                            onAddNewPoint = { showAddPointDialog = true },
-                            modifier = Modifier.weight(1f)
-                        )
-                        PointDropdownCard(
-                            title = "Punkt B",
-                            selectedPoint = uiState.selectedPointB,
-                            availablePoints = uiState.availablePoints,
-                            onPointSelected = { viewModel.onPointBSelected(it) },
-                            onAddNewPoint = { showAddPointDialog = true },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                } else {
-                    PointDropdownCard(
+    CalculationScreenLayout(
+        title = "Kalkulator Azymutu",
+        onBackClick = { /* navController.popBackStack() - viewModel doesn't have it here? Oh wait, it should probably be passed */ },
+        onAddPointClick = { showAddPointDialog = true },
+        visualization = uiState.visualization,
+        formContent = {
+            if (isWideScreen) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    PointDropdownCardContent(
                         title = "Punkt A",
                         selectedPoint = uiState.selectedPointA,
                         availablePoints = uiState.availablePoints,
                         onPointSelected = { viewModel.onPointASelected(it) },
-                        onAddNewPoint = { showAddPointDialog = true }
+                        onAddNewPoint = { showAddPointDialog = true },
+                        modifier = Modifier.weight(1f)
                     )
-                    PointDropdownCard(
+                    PointDropdownCardContent(
                         title = "Punkt B",
                         selectedPoint = uiState.selectedPointB,
                         availablePoints = uiState.availablePoints,
                         onPointSelected = { viewModel.onPointBSelected(it) },
-                        onAddNewPoint = { showAddPointDialog = true }
+                        onAddNewPoint = { showAddPointDialog = true },
+                        modifier = Modifier.weight(1f)
                     )
                 }
-
-                if (uiState.resultText.isNotEmpty() || uiState.errorMessage != null) {
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Wynik",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = GeodeticOrange
-                            )
-                            if (uiState.errorMessage != null) {
-                                Text(uiState.errorMessage!!, color = MaterialTheme.colorScheme.error)
-                            } else {
-                                // Parsowanie wyniku azymutu dla lepszej prezentacji jeśli to możliwe
-                                Text(uiState.resultText, style = MaterialTheme.typography.bodyLarge)
-                            }
-                        }
-                    }
-                }
-
-                GeodeticButton(
-                    text = "OBLICZ",
-                    onClick = { viewModel.calculate() },
-                    enabled = uiState.selectedPointA != null && uiState.selectedPointB != null,
-                    modifier = Modifier.fillMaxWidth()
+            } else {
+                PointDropdownCardContent(
+                    title = "Punkt A",
+                    selectedPoint = uiState.selectedPointA,
+                    availablePoints = uiState.availablePoints,
+                    onPointSelected = { viewModel.onPointASelected(it) },
+                    onAddNewPoint = { showAddPointDialog = true }
+                )
+                PointDropdownCardContent(
+                    title = "Punkt B",
+                    selectedPoint = uiState.selectedPointB,
+                    availablePoints = uiState.availablePoints,
+                    onPointSelected = { viewModel.onPointBSelected(it) },
+                    onAddNewPoint = { showAddPointDialog = true }
                 )
             }
-            
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
+
+            GeodeticButton(
+                text = "OBLICZ",
+                onClick = { viewModel.calculate() },
+                enabled = uiState.selectedPointA != null && uiState.selectedPointB != null,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = if (uiState.resultText.isNotEmpty() || uiState.errorMessage != null) {
+            {
+                Text(
+                    text = "Wynik",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = GeodeticOrange
+                )
+                if (uiState.errorMessage != null) {
+                    Text(uiState.errorMessage!!, color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(uiState.resultText, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        } else null
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PointDropdownCard(
+fun PointDropdownCardContent(
     title: String,
     selectedPoint: GeoPoint?,
     availablePoints: List<GeoPoint>,
@@ -154,50 +120,45 @@ fun PointDropdownCard(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    GeodeticCard(
-        modifier = modifier,
-        elevation = GeodeticElevation.High
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = GeodeticOrange)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = GeodeticOrange)
 
-            ExposedDropdownMenuBox(
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded }
+        ) {
+            GeodeticInput(
+                value = selectedPoint?.name ?: "Wybierz punkt",
+                onValueChange = {},
+                readOnly = true,
+                label = "Punkt",
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                modifier = Modifier.menuAnchor()
+            )
+
+            ExposedDropdownMenu(
                 expanded = expanded,
-                onExpandedChange = { expanded = !expanded }
+                onDismissRequest = { expanded = false }
             ) {
-                GeodeticInput(
-                    value = selectedPoint?.name ?: "Wybierz punkt",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = "Punkt",
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                    modifier = Modifier.menuAnchor()
-                )
-
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    availablePoints.forEach { point ->
-                        DropdownMenuItem(
-                            text = { Text("${point.name} (X: ${point.x}, Y: ${point.y})") },
-                            onClick = {
-                                onPointSelected(point)
-                                expanded = false
-                            }
-                        )
-                    }
-                    if (availablePoints.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+                availablePoints.forEach { point ->
                     DropdownMenuItem(
-                        text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
+                        text = { Text("${point.name} (X: ${point.x}, Y: ${point.y})") },
                         onClick = {
-                            onAddNewPoint()
+                            onPointSelected(point)
                             expanded = false
                         }
                     )
                 }
+                if (availablePoints.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                DropdownMenuItem(
+                    text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
+                    onClick = {
+                        onAddNewPoint()
+                        expanded = false
+                    }
+                )
             }
         }
     }

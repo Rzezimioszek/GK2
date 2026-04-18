@@ -57,130 +57,79 @@ fun AngularIntersectionScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Wcięcie Kątowe", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showAddPointDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Dodaj punkt", tint = GeodeticOrange)
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // WIZUALIZACJA
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
+    CalculationScreenLayout(
+        title = "Wcięcie Kątowe",
+        onBackClick = { navController.popBackStack() },
+        onAddPointClick = { showAddPointDialog = true },
+        visualization = uiState.visualization,
+        formContent = {
+            Text(
+                text = "Hausbrandt (cotangensy)",
+                style = MaterialTheme.typography.titleMedium,
+                color = GeodeticOrange
             )
 
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                GeodeticCard(
-                    elevation = GeodeticElevation.High
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Hausbrandt (cotangensy)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GeodeticOrange
-                        )
+            AngularPointDropdown(
+                label = "Punkt A",
+                points = uiState.points,
+                selectedPoint = uiState.selectedA,
+                onPointSelected = { viewModel.onPointASelected(it) },
+                onAddPointClicked = { showAddPointDialog = true }
+            )
 
-                        AngularPointDropdown(
-                            label = "Punkt A",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedA,
-                            onPointSelected = { viewModel.onPointASelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true }
-                        )
+            GeodeticInput(
+                value = uiState.alpha,
+                onValueChange = { viewModel.onAlphaChanged(it) },
+                label = "Kąt Alpha [grad]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-                        GeodeticInput(
-                            value = uiState.alpha,
-                            onValueChange = { viewModel.onAlphaChanged(it) },
-                            label = "Kąt Alpha [grad]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
+            AngularPointDropdown(
+                label = "Punkt B",
+                points = uiState.points,
+                selectedPoint = uiState.selectedB,
+                onPointSelected = { viewModel.onPointBSelected(it) },
+                onAddPointClicked = { showAddPointDialog = true }
+            )
 
-                        AngularPointDropdown(
-                            label = "Punkt B",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedB,
-                            onPointSelected = { viewModel.onPointBSelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true }
-                        )
+            GeodeticInput(
+                value = uiState.beta,
+                onValueChange = { viewModel.onBetaChanged(it) },
+                label = "Kąt Beta [grad]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-                        GeodeticInput(
-                            value = uiState.beta,
-                            onValueChange = { viewModel.onBetaChanged(it) },
-                            label = "Kąt Beta [grad]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
+            GeodeticInput(
+                value = uiState.newPointName,
+                onValueChange = { viewModel.onNewPointNameChanged(it) },
+                label = "Nazwa nowego punktu"
+            )
 
-                        GeodeticInput(
-                            value = uiState.newPointName,
-                            onValueChange = { viewModel.onNewPointNameChanged(it) },
-                            label = "Nazwa nowego punktu"
-                        )
-
-                        uiState.errorMessage?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                        }
-
-                        GeodeticButton(
-                            text = "OBLICZ I ZAPISZ",
-                            onClick = { viewModel.calculateAndSave() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                // Wynik
-                uiState.resultPoint?.let { result ->
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Wynik: ${result.name}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = GeodeticOrange
-                            )
-                            ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                            ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
-                        }
-                    }
-                }
+            uiState.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             }
 
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
+            GeodeticButton(
+                text = "OBLICZ I ZAPISZ",
+                onClick = { viewModel.calculateAndSave() },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = if (uiState.resultPoint != null) {
+            {
+                uiState.resultPoint?.let { result ->
+                    Text(
+                        text = "Wynik: ${result.name}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = GeodeticOrange
+                    )
+                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
+                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                }
+            }
+        } else null
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

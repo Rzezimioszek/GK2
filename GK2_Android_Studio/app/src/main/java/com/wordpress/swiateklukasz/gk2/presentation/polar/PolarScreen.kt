@@ -46,157 +46,106 @@ fun PolarScreen(
         )
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Metoda Biegunowa", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showAddPointDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Dodaj punkt")
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // WIZUALIZACJA
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-            )
-
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Przełącznik trybu
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = uiState.mode == PolarMode.CLASSIC,
-                        onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text("Klasyczna")
-                    }
-                    SegmentedButton(
-                        selected = uiState.mode == PolarMode.WITH_REFERENCE,
-                        onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) {
-                        Text("Z nawiązaniem")
-                    }
-                }
-
-                GeodeticCard(
-                    elevation = GeodeticElevation.High
+    CalculationScreenLayout(
+        title = "Metoda Biegunowa",
+        onBackClick = { navController.popBackStack() },
+        onAddPointClick = { showAddPointDialog = true },
+        visualization = uiState.visualization,
+        formContent = {
+            // Przełącznik trybu
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                SegmentedButton(
+                    selected = uiState.mode == PolarMode.CLASSIC,
+                    onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
+                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GeodeticOrange
-                        )
-
-                        PointDropdown(
-                            label = "Punkt stanowiska",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedPoint,
-                            onPointSelected = { viewModel.onPointSelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true }
-                        )
-
-                        if (uiState.mode == PolarMode.WITH_REFERENCE) {
-                            PointDropdown(
-                                label = "Punkt nawiązania",
-                                points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
-                                selectedPoint = uiState.referencePoint,
-                                onPointSelected = { viewModel.onReferencePointSelected(it) },
-                                onAddPointClicked = { showAddPointDialog = true }
-                            )
-
-                            GeodeticInput(
-                                value = uiState.angle,
-                                onValueChange = { viewModel.onAngleChanged(it) },
-                                label = "Kąt [g]",
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                            )
-                        } else {
-                            GeodeticInput(
-                                value = uiState.azimuth,
-                                onValueChange = { viewModel.onAzimuthChanged(it) },
-                                label = "Azymut [g]",
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                            )
-                        }
-
-                        GeodeticInput(
-                            value = uiState.distance,
-                            onValueChange = { viewModel.onDistanceChanged(it) },
-                            label = "Odległość [m]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
-
-                        GeodeticInput(
-                            value = uiState.newPointName,
-                            onValueChange = { viewModel.onNewPointNameChanged(it) },
-                            label = "Nazwa nowego punktu"
-                        )
-
-                        uiState.errorMessage?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                        }
-
-                        GeodeticButton(
-                            text = "OBLICZ I ZAPISZ",
-                            onClick = { viewModel.calculateAndSave() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    Text("Klasyczna")
                 }
-
-                // Wynik
-                uiState.resultPoint?.let { result ->
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Wynik: ${result.name}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = GeodeticOrange
-                            )
-                            ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                            ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
-                        }
-                    }
+                SegmentedButton(
+                    selected = uiState.mode == PolarMode.WITH_REFERENCE,
+                    onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
+                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                ) {
+                    Text("Z nawiązaniem")
                 }
             }
-            
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
+
+            Text(
+                text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
+                style = MaterialTheme.typography.titleMedium,
+                color = GeodeticOrange
+            )
+
+            PointDropdown(
+                label = "Punkt stanowiska",
+                points = uiState.points,
+                selectedPoint = uiState.selectedPoint,
+                onPointSelected = { viewModel.onPointSelected(it) },
+                onAddPointClicked = { showAddPointDialog = true }
+            )
+
+            if (uiState.mode == PolarMode.WITH_REFERENCE) {
+                PointDropdown(
+                    label = "Punkt nawiązania",
+                    points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
+                    selectedPoint = uiState.referencePoint,
+                    onPointSelected = { viewModel.onReferencePointSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
+
+                GeodeticInput(
+                    value = uiState.angle,
+                    onValueChange = { viewModel.onAngleChanged(it) },
+                    label = "Kąt [g]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            } else {
+                GeodeticInput(
+                    value = uiState.azimuth,
+                    onValueChange = { viewModel.onAzimuthChanged(it) },
+                    label = "Azymut [g]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+
+            GeodeticInput(
+                value = uiState.distance,
+                onValueChange = { viewModel.onDistanceChanged(it) },
+                label = "Odległość [m]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+
+            GeodeticInput(
+                value = uiState.newPointName,
+                onValueChange = { viewModel.onNewPointNameChanged(it) },
+                label = "Nazwa nowego punktu"
+            )
+
+            uiState.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+            }
+
+            GeodeticButton(
+                text = "OBLICZ I ZAPISZ",
+                onClick = { viewModel.calculateAndSave() },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = if (uiState.resultPoint != null) {
+            {
+                uiState.resultPoint?.let { result ->
+                    Text(
+                        text = "Wynik: ${result.name}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = GeodeticOrange
+                    )
+                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
+                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                }
+            }
+        } else null
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

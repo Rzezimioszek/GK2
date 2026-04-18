@@ -39,125 +39,84 @@ fun AreaScreen(
     val uiState by viewModel.uiState.collectAsState()
     var showPointDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Pole Powierzchni", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { 
-                        viewModel.saveToHistory()
-                        viewModel.clearPolygon() 
-                    }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Zapisz i wyczyść", tint = GeodeticOrange)
-                    }
-                }
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showPointDialog = true },
-                containerColor = GeodeticOrange,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Dodaj punkt")
-            }
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-        ) {
-            // CZĘŚĆ 1: Canvas (Wizualizacja)
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-            )
-
-            // CZĘŚĆ 2: Wyniki
-            GeodeticCard(
-                elevation = GeodeticElevation.High,
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "POWIERZCHNIA [M²]", 
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                        Text(
-                            text = "%.2f".format(uiState.areaM2),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = GeodeticOrange
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "HEKTARY [HA]", 
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        )
-                        Text(
-                            text = "%.4f".format(uiState.areaHa),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = GeodeticOrange
-                        )
-                    }
-                }
-            }
-
-            // CZĘŚĆ 3: Lista punktów wieloboku
+    CalculationScreenLayout(
+        title = "Pole Powierzchni",
+        onBackClick = onBack,
+        onAddPointClick = { showPointDialog = true },
+        visualization = uiState.visualization,
+        formContent = {
             Text(
                 "PUNKTY WIELOBOKU",
-                modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
-            
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(uiState.polygonPoints) { index, point ->
-                    GeodeticCard(
-                        elevation = GeodeticElevation.Low
-                    ) {
-                        ListItem(
-                            headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
-                            supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
-                            trailingContent = {
-                                IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
-                                }
-                            },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                        )
-                    }
+
+            uiState.polygonPoints.forEachIndexed { index, point ->
+                GeodeticCard(
+                    elevation = GeodeticElevation.Low
+                ) {
+                    ListItem(
+                        headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
+                        supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
+                        trailingContent = {
+                            IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(80.dp))
+
+            GeodeticButton(
+                text = "DODAJ PUNKT",
+                onClick = { showPointDialog = true },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            GeodeticButton(
+                text = "ZAPISZ I WYCZYŚĆ",
+                onClick = {
+                    viewModel.saveToHistory()
+                    viewModel.clearPolygon()
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "POWIERZCHNIA [M²]",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Text(
+                        text = "%.2f".format(uiState.areaM2),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = GeodeticOrange
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        "HEKTARY [HA]",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Text(
+                        text = "%.4f".format(uiState.areaHa),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = GeodeticOrange
+                    )
+                }
+            }
         }
-    }
+    )
 
     if (showPointDialog) {
         PointSelectionDialog(

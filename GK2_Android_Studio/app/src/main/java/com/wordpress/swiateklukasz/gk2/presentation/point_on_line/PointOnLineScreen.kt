@@ -49,121 +49,70 @@ fun PointOnLineScreen(
         )
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Punkt na prostej", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showAddPointDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Dodaj punkt", tint = GeodeticOrange)
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // WIZUALIZACJA
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
+    CalculationScreenLayout(
+        title = "Punkt na prostej",
+        onBackClick = { navController.popBackStack() },
+        onAddPointClick = { showAddPointDialog = true },
+        visualization = uiState.visualization,
+        formContent = {
+            Text(
+                text = "Dane wejściowe",
+                style = MaterialTheme.typography.titleMedium,
+                color = GeodeticOrange
             )
 
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                GeodeticCard(
-                    elevation = GeodeticElevation.High
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Dane wejściowe",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GeodeticOrange
-                        )
+            PointDropdown(
+                label = "Punkt A (początek)",
+                points = uiState.points,
+                selectedPoint = uiState.selectedPointA,
+                onPointSelected = { viewModel.onPointASelected(it) },
+                onAddPointClicked = { showAddPointDialog = true }
+            )
 
-                        PointDropdown(
-                            label = "Punkt A (początek)",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedPointA,
-                            onPointSelected = { viewModel.onPointASelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true }
-                        )
+            PointDropdown(
+                label = "Punkt B (kierunek)",
+                points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
+                selectedPoint = uiState.selectedPointB,
+                onPointSelected = { viewModel.onPointBSelected(it) },
+                onAddPointClicked = { showAddPointDialog = true }
+            )
 
-                        PointDropdown(
-                            label = "Punkt B (kierunek)",
-                            points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
-                            selectedPoint = uiState.selectedPointB,
-                            onPointSelected = { viewModel.onPointBSelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true }
-                        )
+            GeodeticInput(
+                value = uiState.distance,
+                onValueChange = { viewModel.onDistanceChanged(it) },
+                label = "Odległość od A [m]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-                        GeodeticInput(
-                            value = uiState.distance,
-                            onValueChange = { viewModel.onDistanceChanged(it) },
-                            label = "Odległość od A [m]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
+            GeodeticInput(
+                value = uiState.newPointName,
+                onValueChange = { viewModel.onNewPointNameChanged(it) },
+                label = "Nazwa nowego punktu"
+            )
 
-                        GeodeticInput(
-                            value = uiState.newPointName,
-                            onValueChange = { viewModel.onNewPointNameChanged(it) },
-                            label = "Nazwa nowego punktu"
-                        )
+            uiState.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+            }
 
-                        uiState.errorMessage?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                        }
-
-                        GeodeticButton(
-                            text = "OBLICZ I ZAPISZ",
-                            onClick = { viewModel.calculateAndSave() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                // Wynik
+            GeodeticButton(
+                text = "OBLICZ I ZAPISZ",
+                onClick = { viewModel.calculateAndSave() },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = if (uiState.resultPoint != null) {
+            {
                 uiState.resultPoint?.let { result ->
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Wynik: ${result.name}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = GeodeticOrange
-                            )
-                            ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                            ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
-                        }
-                    }
+                    Text(
+                        text = "Wynik: ${result.name}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = GeodeticOrange
+                    )
+                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
+                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
                 }
             }
-            
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
+        } else null
+    )
 }

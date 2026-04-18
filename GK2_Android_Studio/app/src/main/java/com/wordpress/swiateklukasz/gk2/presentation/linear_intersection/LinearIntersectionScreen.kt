@@ -34,98 +34,61 @@ fun LinearIntersectionScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Wcięcie Liniowe", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // WIZUALIZACJA
-            CalculationVisualizationCard(
-                visualization = uiState.visualization,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
+    CalculationScreenLayout(
+        title = "Wcięcie Liniowe",
+        onBackClick = { navController.popBackStack() },
+        visualization = uiState.visualization,
+        formContent = {
+            Text(
+                text = "Dane wejściowe",
+                style = MaterialTheme.typography.titleMedium,
+                color = GeodeticOrange
             )
 
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                GeodeticCard(
-                    elevation = GeodeticElevation.High
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Dane wejściowe",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GeodeticOrange
-                        )
+            LinearPointDropdown(
+                label = "Punkt A",
+                points = uiState.points,
+                selectedPoint = uiState.selectedPointA,
+                onPointSelected = { viewModel.onPointASelected(it) }
+            )
 
-                        LinearPointDropdown(
-                            label = "Punkt A",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedPointA,
-                            onPointSelected = { viewModel.onPointASelected(it) }
-                        )
+            GeodeticInput(
+                value = uiState.distanceA,
+                onValueChange = { viewModel.onDistanceAChanged(it) },
+                label = "Odległość od A [m]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-                        GeodeticInput(
-                            value = uiState.distanceA,
-                            onValueChange = { viewModel.onDistanceAChanged(it) },
-                            label = "Odległość od A [m]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
+            Spacer(modifier = Modifier.height(8.dp))
 
-                        Spacer(modifier = Modifier.height(8.dp))
+            LinearPointDropdown(
+                label = "Punkt B",
+                points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
+                selectedPoint = uiState.selectedPointB,
+                onPointSelected = { viewModel.onPointBSelected(it) }
+            )
 
-                        LinearPointDropdown(
-                            label = "Punkt B",
-                            points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
-                            selectedPoint = uiState.selectedPointB,
-                            onPointSelected = { viewModel.onPointBSelected(it) }
-                        )
+            GeodeticInput(
+                value = uiState.distanceB,
+                onValueChange = { viewModel.onDistanceBChanged(it) },
+                label = "Odległość od B [m]",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
 
-                        GeodeticInput(
-                            value = uiState.distanceB,
-                            onValueChange = { viewModel.onDistanceBChanged(it) },
-                            label = "Odległość od B [m]",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                        )
+            uiState.errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+            }
 
-                        uiState.errorMessage?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                        }
-
-                        GeodeticButton(
-                            text = "OBLICZ",
-                            onClick = { viewModel.calculate() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                // Wyniki
+            GeodeticButton(
+                text = "OBLICZ",
+                onClick = { viewModel.calculate() },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        resultContent = if (uiState.possibleResults.isNotEmpty()) {
+            {
                 uiState.possibleResults.forEachIndexed { index, point ->
-                    ResultCard(
+                    ResultItem(
                         title = "Rozwiązanie ${index + 1}",
                         point = point,
                         onSave = { name ->
@@ -133,53 +96,50 @@ fun LinearIntersectionScreen(
                             navController.popBackStack()
                         }
                     )
+                    if (index < uiState.possibleResults.size - 1) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
-            
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
+        } else null
+    )
 }
 
 @Composable
-fun ResultCard(
+fun ResultItem(
     title: String,
     point: GeoPoint,
     onSave: (String) -> Unit
 ) {
     var pointName by remember { mutableStateOf("") }
 
-    GeodeticCard(
-        elevation = GeodeticElevation.High
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = GeodeticOrange
-            )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = GeodeticOrange
+        )
 
-            ResultRow(label = "X [N]", value = String.format("%.3f", point.x))
-            ResultRow(label = "Y [E]", value = String.format("%.3f", point.y))
+        ResultRow(label = "X [N]", value = String.format("%.3f", point.x))
+        ResultRow(label = "Y [E]", value = String.format("%.3f", point.y))
 
-            Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-            GeodeticInput(
-                value = pointName,
-                onValueChange = { pointName = it },
-                label = "Nazwa punktu"
-            )
+        GeodeticInput(
+            value = pointName,
+            onValueChange = { pointName = it },
+            label = "Nazwa punktu"
+        )
 
-            GeodeticButton(
-                text = "ZAPISZ TEN PUNKT",
-                onClick = { if (pointName.isNotBlank()) onSave(pointName) },
-                enabled = pointName.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        GeodeticButton(
+            text = "ZAPISZ TEN PUNKT",
+            onClick = { if (pointName.isNotBlank()) onSave(pointName) },
+            enabled = pointName.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
