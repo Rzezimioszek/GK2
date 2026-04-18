@@ -19,9 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrangeLight
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -34,16 +32,15 @@ fun HistoryScreen(
     val historyItems by viewModel.historyItems.collectAsState()
 
     Scaffold(
-        containerColor = CharcoalBase,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("HISTORIA OBLICZEŃ", color = Color.White) },
+            CenterAlignedTopAppBar(
+                title = { Text("HISTORIA OBLICZEŃ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Wstecz",
-                            tint = Color.White
+                            contentDescription = "Wstecz"
                         )
                     }
                 },
@@ -58,8 +55,8 @@ fun HistoryScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CharcoalBase
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -73,7 +70,7 @@ fun HistoryScreen(
             ) {
                 Text(
                     text = "Brak zarejestrowanych obliczeń",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
@@ -108,7 +105,7 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
                 Text(
                     text = dateFormat.format(Date(item.timestamp)),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                 )
             }
             
@@ -117,13 +114,13 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
             Text(
                 text = "WEJŚCIE:",
                 style = MaterialTheme.typography.labelSmall,
-                color = GeodeticOrangeLight,
+                color = GeodeticOrange,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = item.inputData,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
             
             Spacer(modifier = Modifier.height(8.dp))
@@ -137,7 +134,7 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
             Text(
                 text = item.resultSummary,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium
             )
         }

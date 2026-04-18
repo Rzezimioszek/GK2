@@ -1,14 +1,11 @@
 package com.wordpress.swiateklukasz.gk2.presentation.area
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
@@ -16,26 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
-import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
+import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,13 +40,16 @@ fun AreaScreen(
     var showPointDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = CharcoalBase,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Pole Powierzchni", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.Clear, contentDescription = "Wstecz")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
                     }
                 },
                 actions = {
@@ -76,7 +66,7 @@ fun AreaScreen(
             FloatingActionButton(
                 onClick = { showPointDialog = true },
                 containerColor = GeodeticOrange,
-                contentColor = CharcoalBase
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Dodaj punkt")
             }
@@ -90,34 +80,29 @@ fun AreaScreen(
             // CZĘŚĆ 1: Canvas (Wizualizacja)
             CalculationVisualizationCard(
                 visualization = uiState.visualization,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
             )
 
             // CZĘŚĆ 2: Wyniki
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = CharcoalSurfaceLow
-                ),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
+            GeodeticCard(
+                elevation = GeodeticElevation.High,
+                modifier = Modifier.padding(16.dp)
             ) {
                 Row(
-                    modifier = Modifier
-                        .padding(20.dp)
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             "POWIERZCHNIA [M²]", 
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                         Text(
                             text = "%.2f".format(uiState.areaM2),
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = GeodeticOrange
                         )
@@ -126,11 +111,11 @@ fun AreaScreen(
                         Text(
                             "HEKTARY [HA]", 
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                         Text(
                             text = "%.4f".format(uiState.areaHa),
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = GeodeticOrange
                         )
@@ -141,32 +126,36 @@ fun AreaScreen(
             // CZĘŚĆ 3: Lista punktów wieloboku
             Text(
                 "PUNKTY WIELOBOKU",
-                modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.5f)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
             
             LazyColumn(
                 modifier = Modifier
-                    .weight(0.8f)
+                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 itemsIndexed(uiState.polygonPoints) { index, point ->
-                    ListItem(
-                        headlineContent = { Text(point.name, color = Color.White, fontWeight = FontWeight.Bold) },
-                        supportingContent = { Text("X: ${point.x}, Y: ${point.y}", color = Color.White.copy(alpha = 0.6f)) },
-                        trailingContent = {
-                            IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                    )
-                    // Brak standardowych dividerów - używamy tonacji
-                    Spacer(modifier = Modifier.height(1.dp).fillMaxWidth().background(Color.White.copy(alpha = 0.05f)))
+                    GeodeticCard(
+                        elevation = GeodeticElevation.Low
+                    ) {
+                        ListItem(
+                            headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
+                            supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
+                            trailingContent = {
+                                IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                    }
                 }
             }
+            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 
@@ -190,7 +179,7 @@ fun PointSelectionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CharcoalSurfaceLow,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Wybierz punkt", color = GeodeticOrange) },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
@@ -202,7 +191,7 @@ fun PointSelectionDialog(
                         Text(
                             "${point.name} (X: ${point.x}, Y: ${point.y})", 
                             modifier = Modifier.fillMaxWidth(),
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -210,7 +199,7 @@ fun PointSelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { 
-                Text("ANULUJ", color = Color.White.copy(alpha = 0.6f)) 
+                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
         }
     )

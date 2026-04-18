@@ -65,7 +65,7 @@ fun ProjectMenuScreen(
     val projectName by viewModel.projectName.collectAsState()
 
     Scaffold(
-        containerColor = CharcoalBase,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { },
@@ -73,13 +73,12 @@ fun ProjectMenuScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack, 
-                            contentDescription = "Wstecz",
-                            tint = InverseSurface
+                            contentDescription = "Wstecz"
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CharcoalBase
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -96,7 +95,7 @@ fun ProjectMenuScreen(
             Text(
                 text = projectName.uppercase(),
                 style = MaterialTheme.typography.displayLarge,
-                color = InverseSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 62.sp
             )
             
@@ -111,7 +110,7 @@ fun ProjectMenuScreen(
 
             Spacer(modifier = Modifier.height(48.dp))
 
-            // TOOLS GRID (Asymetryczny wygląd przez różną wysokość kafelków)
+            // TOOLS GRID
             ToolGrid(projectId = projectId, navController = navController)
         }
     }
@@ -140,7 +139,6 @@ fun ToolGrid(projectId: Long, navController: NavController) {
         contentPadding = PaddingValues(bottom = 32.dp)
     ) {
         itemsIndexed(tools) { index, tool ->
-            // Asymetria wysokości kafelków
             val itemHeight = if (index % 3 == 0) 200.dp else 160.dp
             
             GeodeticCard(
@@ -157,13 +155,13 @@ fun ToolGrid(projectId: Long, navController: NavController) {
                         imageVector = tool.icon,
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
-                        tint = if (index == 0) GeodeticOrange else InverseSurface.copy(alpha = 0.6f)
+                        tint = if (index == 0) GeodeticOrange else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     
                     Text(
                         text = tool.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = InverseSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         lineHeight = 22.sp
                     )

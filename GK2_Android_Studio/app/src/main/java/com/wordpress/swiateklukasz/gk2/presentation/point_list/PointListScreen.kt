@@ -1,7 +1,6 @@
 package com.wordpress.swiateklukasz.gk2.presentation.point_list
 
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,6 +30,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticElevation
+import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -50,10 +52,14 @@ fun PointListScreen(
     val scope = rememberCoroutineScope()
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Baza Punktów i Szkic", fontWeight = FontWeight.Bold) },
+                title = { Text("BAZA PUNKTÓW", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
@@ -68,7 +74,7 @@ fun PointListScreen(
                                 snackbarHostState.showSnackbar("Skopiowano do schowka")
                             }
                         }) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = "Kopiuj")
+                            Icon(Icons.Outlined.ContentCopy, contentDescription = "Kopiuj", tint = GeodeticOrange)
                         }
                     }
                 }
@@ -81,39 +87,40 @@ fun PointListScreen(
                 .padding(paddingValues)
         ) {
             // GÓRA - Szkic projektu
-            Box(
+            GeodeticCard(
+                elevation = GeodeticElevation.High,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp)
                     .padding(16.dp)
             ) {
-                GlassCard(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        ProjectSketch(
-                            points = uiState.points,
-                            selectedPointIds = uiState.selectedPointIds,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
+                ProjectSketch(
+                    points = uiState.points,
+                    selectedPointIds = uiState.selectedPointIds,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             // DÓŁ - Tabela punktów
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Lista współrzędnych",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = "LISTA WSPÓŁRZĘDNYCH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 if (uiState.selectedPointIds.isNotEmpty()) {
                     TextButton(onClick = { viewModel.clearSelection() }) {
-                        Text("Wyczyść (${uiState.selectedPointIds.size})", color = Color(0xFFFF9800))
+                        Text(
+                            "WYCZYŚĆ (${uiState.selectedPointIds.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GeodeticOrange
+                        )
                     }
                 }
             }
@@ -123,49 +130,46 @@ fun PointListScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
-                contentPadding = PaddingValues(bottom = 80.dp)
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(bottom = 80.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 itemsIndexed(uiState.points) { index, point ->
                     val isSelected = uiState.selectedPointIds.contains(point.id)
-                    val backgroundColor = when {
-                        isSelected -> Color(0xFFFF9800).copy(alpha = 0.2f)
-                        index % 2 == 0 -> Color.LightGray.copy(alpha = 0.1f)
-                        else -> Color.Transparent
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(backgroundColor)
-                            .clickable { viewModel.toggleSelection(point.id) }
-                            .padding(vertical = 12.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    
+                    GeodeticCard(
+                        elevation = if (isSelected) GeodeticElevation.High else GeodeticElevation.Low,
+                        onClick = { viewModel.toggleSelection(point.id) },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = point.name,
-                            modifier = Modifier.weight(1f),
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = if (isSelected) Color(0xFFFF9800) else Color.Unspecified
-                        )
-                        Text(
-                            text = String.format(Locale.US, "%.3f", point.x),
-                            modifier = Modifier.weight(1.2f),
-                            textAlign = TextAlign.End,
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            text = String.format(Locale.US, "%.3f", point.y),
-                            modifier = Modifier.weight(1.2f),
-                            textAlign = TextAlign.End,
-                            fontSize = 14.sp
-                        )
-                    }
-                    if (index < uiState.points.size - 1) {
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.05f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = point.name,
+                                modifier = Modifier.weight(1f),
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = if (isSelected) GeodeticOrange else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = String.format(Locale.US, "%.3f", point.x),
+                                modifier = Modifier.weight(1.2f),
+                                textAlign = TextAlign.End,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            )
+                            Text(
+                                text = String.format(Locale.US, "%.3f", point.y),
+                                modifier = Modifier.weight(1.2f),
+                                textAlign = TextAlign.End,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            )
+                        }
                     }
                 }
             }
@@ -178,67 +182,33 @@ fun TableHeader() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(horizontal = 32.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Nazwa",
+            text = "NAZWA",
             modifier = Modifier.weight(1f),
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            color = Color(0xFFFF9800)
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = GeodeticOrange.copy(alpha = 0.8f)
         )
         Text(
             text = "X [N]",
             modifier = Modifier.weight(1.2f),
             textAlign = TextAlign.End,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            color = Color(0xFFFF9800)
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = GeodeticOrange.copy(alpha = 0.8f)
         )
         Text(
             text = "Y [E]",
             modifier = Modifier.weight(1.2f),
             textAlign = TextAlign.End,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            color = Color(0xFFFF9800)
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+            color = GeodeticOrange.copy(alpha = 0.8f)
         )
     }
 }
 
-@Composable
-fun GlassCard(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-    ) {
-        val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.graphicsLayer {
-                renderEffect = android.graphics.RenderEffect.createBlurEffect(
-                    20f, 20f, android.graphics.Shader.TileMode.CLAMP
-                ).asComposeRenderEffect()
-            }
-        } else {
-            Modifier.blur(10.dp)
-        }
 
-        Spacer(
-            modifier = Modifier
-                .matchParentSize()
-                .then(blurModifier)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.2f))
-        )
-
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
-        ) {
-            content()
-        }
-    }
-}

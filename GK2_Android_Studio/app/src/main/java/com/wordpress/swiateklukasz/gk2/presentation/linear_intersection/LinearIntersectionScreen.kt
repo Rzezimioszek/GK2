@@ -1,11 +1,7 @@
 package com.wordpress.swiateklukasz.gk2.presentation.linear_intersection
 
-import android.os.Build
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,11 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,10 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
-import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
+import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,10 +35,13 @@ fun LinearIntersectionScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
-        containerColor = CharcoalBase,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Wcięcie Liniowe", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
@@ -63,85 +54,89 @@ fun LinearIntersectionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            GlassCard {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            // WIZUALIZACJA
+            CalculationVisualizationCard(
+                visualization = uiState.visualization,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+            )
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                GeodeticCard(
+                    elevation = GeodeticElevation.High
                 ) {
-                    Text(
-                        text = "Dane wejściowe",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFFFF9800)
-                    )
-
-                    PointDropdown(
-                        label = "Punkt A",
-                        points = uiState.points,
-                        selectedPoint = uiState.selectedPointA,
-                        onPointSelected = { viewModel.onPointASelected(it) }
-                    )
-
-                    OutlinedTextField(
-                        value = uiState.distanceA,
-                        onValueChange = { viewModel.onDistanceAChanged(it) },
-                        label = { Text("Odległość od A [m]") },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    PointDropdown(
-                        label = "Punkt B",
-                        points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
-                        selectedPoint = uiState.selectedPointB,
-                        onPointSelected = { viewModel.onPointBSelected(it) }
-                    )
-
-                    OutlinedTextField(
-                        value = uiState.distanceB,
-                        onValueChange = { viewModel.onDistanceBChanged(it) },
-                        label = { Text("Odległość od B [m]") },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-
-                    uiState.errorMessage?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                    }
-
-                    Button(
-                        onClick = { viewModel.calculate() },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
-                        shape = RoundedCornerShape(12.dp)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("OBLICZ", fontWeight = FontWeight.Bold, color = CharcoalBase)
+                        Text(
+                            text = "Dane wejściowe",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GeodeticOrange
+                        )
+
+                        LinearPointDropdown(
+                            label = "Punkt A",
+                            points = uiState.points,
+                            selectedPoint = uiState.selectedPointA,
+                            onPointSelected = { viewModel.onPointASelected(it) }
+                        )
+
+                        GeodeticInput(
+                            value = uiState.distanceA,
+                            onValueChange = { viewModel.onDistanceAChanged(it) },
+                            label = "Odległość od A [m]",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        LinearPointDropdown(
+                            label = "Punkt B",
+                            points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
+                            selectedPoint = uiState.selectedPointB,
+                            onPointSelected = { viewModel.onPointBSelected(it) }
+                        )
+
+                        GeodeticInput(
+                            value = uiState.distanceB,
+                            onValueChange = { viewModel.onDistanceBChanged(it) },
+                            label = "Odległość od B [m]",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+
+                        uiState.errorMessage?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                        }
+
+                        GeodeticButton(
+                            text = "OBLICZ",
+                            onClick = { viewModel.calculate() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
-            }
 
-            // Szkic geometryczny
-            CalculationVisualizationCard(visualization = uiState.visualization)
-
-            // Wyniki
-            uiState.possibleResults.forEachIndexed { index, point ->
-                ResultCard(
-                    title = "Rozwiązanie ${index + 1}",
-                    point = point,
-                    onSave = { name -> 
-                        viewModel.savePoint(point, name)
-                        navController.popBackStack()
-                    }
-                )
+                // Wyniki
+                uiState.possibleResults.forEachIndexed { index, point ->
+                    ResultCard(
+                        title = "Rozwiązanie ${index + 1}",
+                        point = point,
+                        onSave = { name ->
+                            viewModel.savePoint(point, name)
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
+            
+            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }
@@ -154,9 +149,10 @@ fun ResultCard(
 ) {
     var pointName by remember { mutableStateOf("") }
 
-    GlassCard {
+    GeodeticCard(
+        elevation = GeodeticElevation.High
+    ) {
         Column(
-            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -165,42 +161,31 @@ fun ResultCard(
                 fontWeight = FontWeight.Bold,
                 color = GeodeticOrange
             )
-            
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("X [N]:", fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))
-                Text(String.format("%.3f", point.x), fontWeight = FontWeight.Bold, color = Color.White)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Y [E]:", fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.7f))
-                Text(String.format("%.3f", point.y), fontWeight = FontWeight.Bold, color = Color.White)
-            }
+
+            ResultRow(label = "X [N]", value = String.format("%.3f", point.x))
+            ResultRow(label = "Y [E]", value = String.format("%.3f", point.y))
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedTextField(
+            GeodeticInput(
                 value = pointName,
                 onValueChange = { pointName = it },
-                label = { Text("Nazwa punktu") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                label = "Nazwa punktu"
             )
 
-            Button(
+            GeodeticButton(
+                text = "ZAPISZ TEN PUNKT",
                 onClick = { if (pointName.isNotBlank()) onSave(pointName) },
                 enabled = pointName.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("ZAPISZ TEN PUNKT", fontWeight = FontWeight.Bold, color = CharcoalBase)
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PointDropdown(
+fun LinearPointDropdown(
     label: String,
     points: List<GeoPoint>,
     selectedPoint: GeoPoint?,
@@ -212,16 +197,13 @@ fun PointDropdown(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded }
     ) {
-        OutlinedTextField(
+        GeodeticInput(
             value = selectedPoint?.name ?: "Wybierz punkt",
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
+            label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth(),
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+            modifier = Modifier.menuAnchor()
         )
 
         ExposedDropdownMenu(
@@ -241,36 +223,3 @@ fun PointDropdown(
     }
 }
 
-@Composable
-fun GlassCard(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-    ) {
-        val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.graphicsLayer {
-                renderEffect = android.graphics.RenderEffect.createBlurEffect(
-                    20f, 20f, android.graphics.Shader.TileMode.CLAMP
-                ).asComposeRenderEffect()
-            }
-        } else {
-            Modifier.blur(10.dp)
-        }
-
-        Spacer(
-            modifier = Modifier
-                .matchParentSize()
-                .then(blurModifier)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-        )
-
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
-        ) {
-            content()
-        }
-    }
-}

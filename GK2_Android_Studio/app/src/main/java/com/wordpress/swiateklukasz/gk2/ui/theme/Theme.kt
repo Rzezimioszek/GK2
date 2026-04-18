@@ -13,28 +13,31 @@ import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
     primary = GeodeticOrange,
-    secondary = GeodeticOrangeLight,
     background = CharcoalBase,
     surface = CharcoalSurface,
+    surfaceVariant = CharcoalSurfaceLow,
     onPrimary = CharcoalBase,
     onBackground = InverseSurface,
-    onSurface = InverseSurface
+    onSurface = InverseSurface,
+    secondaryContainer = CharcoalSurfaceHigh,
+    onSurfaceVariant = CharcoalSurfaceHigh // Używane jako kolor etykiet pomocniczych
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = GeodeticOrange,
-    secondary = GeodeticOrangeLight,
-    background = InverseSurface,
-    surface = InverseSurface,
+    background = LightBase,
+    surface = LightSurface,
+    surfaceVariant = LightSurfaceLow,
     onPrimary = CharcoalBase,
-    onBackground = CharcoalBase,
-    onSurface = CharcoalBase
+    onBackground = TextHighContrast,
+    onSurface = TextHighContrast,
+    secondaryContainer = LightSurfaceHigh,
+    onSurfaceVariant = LightSurfaceHigh
 )
 
 @Composable
 fun GK2Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is disabled to enforce the "Geodetic Architect" palette
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
@@ -43,8 +46,10 @@ fun GK2Theme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
+            window.statusBarColor = colorScheme.background.toArgb()
+            window.navigationBarColor = colorScheme.background.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
         }
     }
 

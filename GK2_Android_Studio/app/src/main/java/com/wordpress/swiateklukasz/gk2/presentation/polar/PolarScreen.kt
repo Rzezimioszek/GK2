@@ -1,11 +1,7 @@
 package com.wordpress.swiateklukasz.gk2.presentation.polar
 
-import android.os.Build
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -15,11 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -28,11 +19,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import com.wordpress.swiateklukasz.gk2.presentation.components.CalculationVisualizationCard
-import com.wordpress.swiateklukasz.gk2.presentation.components.GeodesyCanvas
+import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalBase
-import com.wordpress.swiateklukasz.gk2.ui.theme.CharcoalSurfaceLow
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,10 +47,13 @@ fun PolarScreen(
     }
 
     Scaffold(
-        containerColor = CharcoalBase,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Metoda Biegunowa", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
@@ -80,133 +71,125 @@ fun PolarScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Przełącznik trybu
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = uiState.mode == PolarMode.CLASSIC,
-                    onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                ) {
-                    Text("Klasyczna")
+            // WIZUALIZACJA
+            CalculationVisualizationCard(
+                visualization = uiState.visualization,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+            )
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Przełącznik trybu
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = uiState.mode == PolarMode.CLASSIC,
+                        onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                    ) {
+                        Text("Klasyczna")
+                    }
+                    SegmentedButton(
+                        selected = uiState.mode == PolarMode.WITH_REFERENCE,
+                        onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                    ) {
+                        Text("Z nawiązaniem")
+                    }
                 }
-                SegmentedButton(
-                    selected = uiState.mode == PolarMode.WITH_REFERENCE,
-                    onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+
+                GeodeticCard(
+                    elevation = GeodeticElevation.High
                 ) {
-                    Text("Z nawiązaniem")
-                }
-            }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = GeodeticOrange
+                        )
 
-            GlassCard {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = GeodeticOrange
-                    )
-
-                    PointDropdown(
-                        label = "Punkt stanowiska",
-                        points = uiState.points,
-                        selectedPoint = uiState.selectedPoint,
-                        onPointSelected = { viewModel.onPointSelected(it) },
-                        onAddPointClicked = { showAddPointDialog = true }
-                    )
-
-                    if (uiState.mode == PolarMode.WITH_REFERENCE) {
                         PointDropdown(
-                            label = "Punkt nawiązania",
-                            points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
-                            selectedPoint = uiState.referencePoint,
-                            onPointSelected = { viewModel.onReferencePointSelected(it) },
+                            label = "Punkt stanowiska",
+                            points = uiState.points,
+                            selectedPoint = uiState.selectedPoint,
+                            onPointSelected = { viewModel.onPointSelected(it) },
                             onAddPointClicked = { showAddPointDialog = true }
                         )
 
-                        OutlinedTextField(
-                            value = uiState.angle,
-                            onValueChange = { viewModel.onAngleChanged(it) },
-                            label = { Text("Kąt [g]") },
-                            modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true
+                        if (uiState.mode == PolarMode.WITH_REFERENCE) {
+                            PointDropdown(
+                                label = "Punkt nawiązania",
+                                points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
+                                selectedPoint = uiState.referencePoint,
+                                onPointSelected = { viewModel.onReferencePointSelected(it) },
+                                onAddPointClicked = { showAddPointDialog = true }
+                            )
+
+                            GeodeticInput(
+                                value = uiState.angle,
+                                onValueChange = { viewModel.onAngleChanged(it) },
+                                label = "Kąt [g]",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        } else {
+                            GeodeticInput(
+                                value = uiState.azimuth,
+                                onValueChange = { viewModel.onAzimuthChanged(it) },
+                                label = "Azymut [g]",
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+
+                        GeodeticInput(
+                            value = uiState.distance,
+                            onValueChange = { viewModel.onDistanceChanged(it) },
+                            label = "Odległość [m]",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
-                    } else {
-                        OutlinedTextField(
-                            value = uiState.azimuth,
-                            onValueChange = { viewModel.onAzimuthChanged(it) },
-                            label = { Text("Azymut [g]") },
-                            modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true
+
+                        GeodeticInput(
+                            value = uiState.newPointName,
+                            onValueChange = { viewModel.onNewPointNameChanged(it) },
+                            label = "Nazwa nowego punktu"
                         )
-                    }
 
-                    OutlinedTextField(
-                        value = uiState.distance,
-                        onValueChange = { viewModel.onDistanceChanged(it) },
-                        label = { Text("Odległość [m]") },
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
+                        uiState.errorMessage?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                        }
 
-                    OutlinedTextField(
-                        value = uiState.newPointName,
-                        onValueChange = { viewModel.onNewPointNameChanged(it) },
-                        label = { Text("Nazwa nowego punktu") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-
-                    uiState.errorMessage?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                    }
-
-                    Button(
-                        onClick = { viewModel.calculateAndSave() },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = GeodeticOrange),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("OBLICZ I ZAPISZ", fontWeight = FontWeight.Bold, color = CharcoalBase)
-                    }
-
-                    // Przycisk szybkiego dodawania punktu
-                    TextButton(
-                        onClick = { showAddPointDialog = true },
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    ) {
-                        Text("DODAJ NOWY PUNKT OSNOWY", color = GeodeticOrange)
+                        GeodeticButton(
+                            text = "OBLICZ I ZAPISZ",
+                            onClick = { viewModel.calculateAndSave() },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
-            }
 
-            // WIZUALIZACJA
-            CalculationVisualizationCard(visualization = uiState.visualization)
-
-            // Wynik
-            uiState.resultPoint?.let { result ->
-                GlassCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Wynik
+                uiState.resultPoint?.let { result ->
+                    GeodeticCard(
+                        elevation = GeodeticElevation.High
                     ) {
-                        Text(
-                            text = "Wynik: ${result.name}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        ResultRow(label = "X [N]:", value = String.format("%.3f", result.x))
-                        ResultRow(label = "Y [E]:", value = String.format("%.3f", result.y))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Wynik: ${result.name}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = GeodeticOrange
+                            )
+                            ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
+                            ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                        }
                     }
                 }
             }
@@ -231,16 +214,13 @@ fun PointDropdown(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded }
     ) {
-        OutlinedTextField(
+        GeodeticInput(
             value = selectedPoint?.name ?: "Wybierz punkt",
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
+            label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier
-                .menuAnchor()
-                .fillMaxWidth(),
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors()
+            modifier = Modifier.menuAnchor()
         )
 
         ExposedDropdownMenu(
@@ -257,7 +237,7 @@ fun PointDropdown(
                 )
             }
             if (points.isNotEmpty()) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             DropdownMenuItem(
                 text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
@@ -270,47 +250,4 @@ fun PointDropdown(
     }
 }
 
-@Composable
-fun GlassCard(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-    ) {
-        val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.graphicsLayer {
-                renderEffect = android.graphics.RenderEffect.createBlurEffect(
-                    20f, 20f, android.graphics.Shader.TileMode.CLAMP
-                ).asComposeRenderEffect()
-            }
-        } else {
-            Modifier.blur(10.dp)
-        }
 
-        Spacer(
-            modifier = Modifier
-                .matchParentSize()
-                .then(blurModifier)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-        )
-
-        Surface(
-            color = Color.Transparent,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-fun ResultRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
