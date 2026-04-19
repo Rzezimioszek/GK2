@@ -20,7 +20,13 @@ interface PointDao {
      * @param point Encja punktu do zapisania.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(point: PointEntity): @JvmSuppressWildcards Long
+    suspend fun upsert(point: PointEntity): Long
+
+    /**
+     * Wstawia listę punktów w ramach jednej transakcji.
+     */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPoints(points: List<PointEntity>)
 
     /**
      * Usuwa podany punkt z bazy danych.
@@ -28,7 +34,7 @@ interface PointDao {
      * @param point Encja punktu do usunięcia.
      */
     @Delete
-    suspend fun delete(point: PointEntity): @JvmSuppressWildcards Int
+    suspend fun delete(point: PointEntity): Int
 
     /**
      * Pobiera wszystkie punkty zapisane w bazie danych.
@@ -46,7 +52,7 @@ interface PointDao {
     fun getPointsForProject(projectId: Long): Flow<List<PointEntity>>
 
     @Query("SELECT * FROM points WHERE id = :id")
-    suspend fun getPointById(id: String): @JvmSuppressWildcards PointEntity?
+    suspend fun getPointById(id: String): PointEntity?
 
     /**
      * Zwraca liczbę punktów przypisanych do danego projektu.

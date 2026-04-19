@@ -1,6 +1,8 @@
 package com.wordpress.swiateklukasz.gk2.presentation.point_list
 
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.*
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticElevation
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
@@ -43,13 +50,41 @@ fun PointListScreen(
     navController: NavController,
     pointDao: PointDao
 ) {
+    val context = LocalContext.current
+    val fileImportService = remember { FileImportService(pointDao) }
     val viewModel: PointListViewModel = viewModel(
-        factory = PointListViewModel.Factory(projectId, pointDao)
+        factory = PointListViewModel.Factory(projectId, pointDao, fileImportService)
     )
     val uiState by viewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let { viewModel.importPoints(it, context) }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        uri?.let { viewModel.exportPoints(it, context) }
+    }
+
+    LaunchedEffect(uiState.successMessage) {
+        uiState.successMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessages()
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -66,12 +101,18 @@ fun PointListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { importLauncher.launch("*/*") }) {
+                        Icon(Icons.Default.FileUpload, contentDescription = "Importuj", tint = GeodeticOrange)
+                    }
+                    IconButton(onClick = { exportLauncher.launch("export_${projectId}.txt") }) {
+                        Icon(Icons.Default.FileDownload, contentDescription = "Eksportuj", tint = GeodeticOrange)
+                    }
                     if (uiState.selectedPointIds.isNotEmpty()) {
                         IconButton(onClick = {
                             val text = viewModel.getSelectedPointsFormatted()
                             clipboardManager.setText(AnnotatedString(text))
                             scope.launch {
-                                snackbarHostState.showSnackbar("Skopiowano do schowka")
+                                snackbarHostState.showSnackbar("SKOPIOWANO DO SCHOWKA")
                             }
                         }) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = "Kopiuj", tint = GeodeticOrange)
