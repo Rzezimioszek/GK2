@@ -20,7 +20,6 @@ import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
-import com.wordpress.swiateklukasz.gk2.presentation.polar.PointDropdown
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,87 +51,73 @@ fun ResectionScreen(
         onAddPointClick = { showAddPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            Text(
-                text = "Punkty bazy (L - M - R)",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
+            CalculationFormSection(title = "Punkty bazy (L - M - R)") {
+                GeodeticPointDropdown(
+                    label = "Punkt Lewy (L)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPointL,
+                    onPointSelected = { viewModel.onPointLSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            PointDropdown(
-                label = "Punkt Lewy (L)",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPointL,
-                onPointSelected = { viewModel.onPointLSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
+                GeodeticPointDropdown(
+                    label = "Punkt Środkowy (M)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPointM,
+                    onPointSelected = { viewModel.onPointMSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            PointDropdown(
-                label = "Punkt Środkowy (M)",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPointM,
-                onPointSelected = { viewModel.onPointMSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
-
-            PointDropdown(
-                label = "Punkt Prawy (R)",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPointR,
-                onPointSelected = { viewModel.onPointRSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Kąty obserwowane [grad]",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
-
-            GeodeticInput(
-                value = uiState.angleAlpha,
-                onValueChange = { viewModel.onAngleAlphaChanged(it) },
-                label = "Kąt L-P-M [g]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            GeodeticInput(
-                value = uiState.angleBeta,
-                onValueChange = { viewModel.onAngleBetaChanged(it) },
-                label = "Kąt M-P-R [g]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            GeodeticInput(
-                value = uiState.newPointName,
-                onValueChange = { viewModel.onNewPointNameChanged(it) },
-                label = "Nazwa nowego punktu"
-            )
-
-            uiState.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                GeodeticPointDropdown(
+                    label = "Punkt Prawy (R)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPointR,
+                    onPointSelected = { viewModel.onPointRSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
             }
 
-            GeodeticButton(
-                text = "OBLICZ I ZAPISZ",
-                onClick = { viewModel.calculateAndSave() },
-                modifier = Modifier.fillMaxWidth()
-            )
+            CalculationFormSection(title = "Kąty obserwowane [grad]") {
+                GeodeticInput(
+                    value = uiState.angleAlpha,
+                    onValueChange = { viewModel.onAngleAlphaChanged(it) },
+                    label = "Kąt L-P-M [g]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                GeodeticInput(
+                    value = uiState.angleBeta,
+                    onValueChange = { viewModel.onAngleBetaChanged(it) },
+                    label = "Kąt M-P-R [g]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                GeodeticInput(
+                    value = uiState.newPointName,
+                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    label = "Nazwa nowego punktu"
+                )
+
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
+
+                GeodeticButton(
+                    text = "OBLICZ I ZAPISZ",
+                    onClick = { viewModel.calculateAndSave() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
-        resultContent = if (uiState.resultPoint != null) {
+        resultContent = uiState.resultPoint?.let { result ->
             {
-                uiState.resultPoint?.let { result ->
-                    Text(
-                        text = "Wynik: ${result.name}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
-                    )
-                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                CalculationResultSection(title = "Wynik: ${result.name}") {
+                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
+                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(label = "Numer punktu", value = result.name)
                 }
             }
-        } else null
+        }
     )
 }
+

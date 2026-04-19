@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
+
 data class AngleUiState(
     val points: List<GeoPoint> = emptyList(),
     val selectedLeft: GeoPoint? = null,
@@ -20,7 +22,8 @@ data class AngleUiState(
     val selectedRight: GeoPoint? = null,
     val angleGrads: Double? = null,
     val angleDegrees: Double? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val visualization: VisualizationData? = null
 )
 
 class AngleViewModel(

@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlin.math.min
 
 /**
@@ -82,30 +82,19 @@ fun GeodesyCanvas(
             )
         }
 
-        // 6. Rysowanie punktów standardowych
+        // 6. Rysowanie punktów standardowych (base: biały)
         points.forEach { point ->
             drawCircle(
-                color = GeodeticOrange,
+                color = Color.White,
                 radius = 6f,
                 center = point.toOffset()
             )
         }
 
-        // 6a. Rysowanie punktów wynikowych (domyślnie błękitne, jeśli nie są wyróżnione)
+        // 6a. Rysowanie punktów wynikowych (wynik: pomarańczowy)
         resultPoints.forEach { point ->
-            if (point !in highlightedPoints) {
-                drawCircle(
-                    color = Color.Cyan,
-                    radius = 6f,
-                    center = point.toOffset()
-                )
-            }
-        }
-
-        // 7. Rysowanie punktów wyróżnionych (Highlighted)
-        highlightedPoints.forEach { point ->
             drawCircle(
-                color = Color.Red,
+                color = GeodeticOrange,
                 radius = 8f,
                 center = point.toOffset()
             )
@@ -118,9 +107,11 @@ fun GeodesyCanvas(
             )
         }
 
+        // 7. Usunięto redundantne rysowanie wyróżnionych punktów - teraz resultPoints są pomarańczowe
+
         // 8. Rysowanie etykiet tekstowych obok punktów
         val allPointsForLabels = (points + resultPoints).distinct()
-        val labelOffset = 8.dp.toPx()
+        val labelOffset = SpaceS.toPx()
 
         drawIntoCanvas { canvas ->
             val paint = android.graphics.Paint().apply {

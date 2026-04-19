@@ -23,7 +23,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticButton
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticInput
 import com.wordpress.swiateklukasz.gk2.presentation.components.GlassOverlay
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 @Composable
 fun AddPointDialog(
@@ -54,7 +54,7 @@ fun AddPointDialog(
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(SpaceM)
             ) {
                 Text(
                     text = "NOWY PUNKT",
@@ -95,12 +95,18 @@ fun AddPointDialog(
                 )
 
                 uiState.errorMessage?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                    Text(
+                        text = it.uppercase(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = SpaceXS)
+                    )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SpaceS),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(

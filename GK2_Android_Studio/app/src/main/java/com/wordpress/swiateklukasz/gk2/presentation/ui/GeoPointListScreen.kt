@@ -11,10 +11,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.text.font.FontWeight
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.GeoPointViewModel
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import java.util.Locale
 import java.util.UUID
 
@@ -47,7 +51,11 @@ fun GeoPointListScreen(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showDialog = true }) {
+            FloatingActionButton(
+                onClick = { showDialog = true },
+                containerColor = GeodeticOrange,
+                contentColor = Color.White
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Dodaj punkt")
             }
         }
@@ -56,8 +64,8 @@ fun GeoPointListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(SpaceM),
+            verticalArrangement = Arrangement.spacedBy(SpaceS)
         ) {
             items(geoPoints, key = { it.id }) { point ->
                 GeoPointCard(
@@ -95,33 +103,38 @@ fun GeoPointCard(
     onSelect: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onSelect() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = if (isSelected) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        } else {
-            CardDefaults.cardColors()
-        }
+    GeodeticCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onSelect,
+        elevation = if (isSelected) GeodeticElevation.High else GeodeticElevation.Low
     ) {
         Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "ID: ${point.id}", style = MaterialTheme.typography.labelSmall)
-                Text(text = "Nazwa: ${point.name}", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = "X (Północ): ${point.x}", style = MaterialTheme.typography.bodyMedium)
-                Text(text = "Y (Wschód): ${point.y}", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = "ID: ${point.id}".uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                )
+                Text(
+                    text = point.name.uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) GeodeticOrange else MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(SpaceXS))
+                ResultRow(label = "X (Północ)", value = String.format("%.3f", point.x))
+                ResultRow(label = "Y (Wschód)", value = String.format("%.3f", point.y))
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Usuń punkt")
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Usuń punkt",
+                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+                )
             }
         }
     }
@@ -138,22 +151,32 @@ fun AddPointDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Dodaj nowy punkt") },
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                "DODAJ NOWY PUNKT",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = GeodeticOrange
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextField(value = name, onValueChange = { name = it }, label = { Text("Nazwa") })
-                TextField(value = x, onValueChange = { x = it }, label = { Text("X (Północ)") })
-                TextField(value = y, onValueChange = { y = it }, label = { Text("Y (Wschód)") })
+            Column(verticalArrangement = Arrangement.spacedBy(SpaceM)) {
+                GeodeticInput(value = name, onValueChange = { name = it }, label = "NAZWA")
+                GeodeticInput(value = x, onValueChange = { x = it }, label = "X (PÓŁNOC)")
+                GeodeticInput(value = y, onValueChange = { y = it }, label = "Y (WSCHÓD)")
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(name, x, y) }) {
-                Text("Dodaj")
-            }
+            GeodeticButton(
+                text = "DODAJ",
+                onClick = { onConfirm(name, x, y) },
+                enabled = name.isNotBlank() && x.isNotBlank() && y.isNotBlank()
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Anuluj")
+                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     )

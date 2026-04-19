@@ -21,7 +21,7 @@ import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.data.SessionManager
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectEntity
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,9 +60,9 @@ fun ProjectListScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = SpaceM)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(SpaceS))
             
             QuickStartButton(
                 onClick = {
@@ -76,7 +76,7 @@ fun ProjectListScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SpaceM))
 
             if (projects.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -84,7 +84,7 @@ fun ProjectListScreen(
                 }
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(SpaceS),
                     contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
                     items(projects, key = { it.id }) { project ->
@@ -156,7 +156,7 @@ fun ProjectCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = project.name,
+                    text = project.name.uppercase(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -164,15 +164,15 @@ fun ProjectCard(
                 TechnicalBadge(text = "$pointsCount PKT")
             }
             
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(SpaceXS))
             
             if (!project.description.isNullOrBlank()) {
                 Text(
-                    text = project.description,
+                    text = project.description.uppercase(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(SpaceS))
             }
             
             Text(
@@ -197,7 +197,7 @@ fun CreateProjectDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("NOWY PROJEKT", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpaceM)) {
                 GeodeticInput(
                     value = name,
                     onValueChange = { name = it },
@@ -218,8 +218,10 @@ fun CreateProjectDialog(
             )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     )

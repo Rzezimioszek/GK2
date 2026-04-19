@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,36 +66,14 @@ fun CalculationScreenLayout(
             }
 
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(SpaceM),
+                verticalArrangement = Arrangement.spacedBy(SpaceL)
             ) {
-                // 2. GeodeticCard (FORMULARZ)
-                GeodeticCard(
-                    elevation = GeodeticElevation.High,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        formContent()
-                    }
-                }
+                // 2. FORMULARZ (Sekcje)
+                formContent()
 
-                // 3. ResultCard (WYNIKI)
-                if (resultContent != null) {
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            resultContent()
-                        }
-                    }
-                }
+                // 3. WYNIKI (Sekcje)
+                resultContent?.invoke(this)
             }
 
             // 4. Spacer(height = 80.dp)

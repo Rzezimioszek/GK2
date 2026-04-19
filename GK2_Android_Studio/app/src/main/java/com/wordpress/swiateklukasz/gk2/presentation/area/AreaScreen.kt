@@ -22,7 +22,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,81 +45,63 @@ fun AreaScreen(
         onAddPointClick = { showPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            Text(
-                "PUNKTY WIELOBOKU",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            )
-
-            uiState.polygonPoints.forEachIndexed { index, point ->
-                GeodeticCard(
-                    elevation = GeodeticElevation.Low
-                ) {
-                    ListItem(
-                        headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
-                        supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
-                        trailingContent = {
-                            IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                    )
+            CalculationFormSection(title = "Punkty wieloboku") {
+                uiState.polygonPoints.forEachIndexed { index, point ->
+                    GeodeticCard(
+                        elevation = GeodeticElevation.Low
+                    ) {
+                        ListItem(
+                            headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
+                            supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
+                            trailingContent = {
+                                IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                    }
                 }
+
+                GeodeticButton(
+                    text = "DODAJ PUNKT",
+                    onClick = { showPointDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                GeodeticButton(
+                    text = "ZAPISZ I WYCZYŚĆ",
+                    onClick = {
+                        viewModel.saveToHistory()
+                        viewModel.clearPolygon()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            GeodeticButton(
-                text = "DODAJ PUNKT",
-                onClick = { showPointDialog = true },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            GeodeticButton(
-                text = "ZAPISZ I WYCZYŚĆ",
-                onClick = {
-                    viewModel.saveToHistory()
-                    viewModel.clearPolygon()
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
         },
         resultContent = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "POWIERZCHNIA [M²]",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "%.2f".format(uiState.areaM2),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "HEKTARY [HA]",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "%.4f".format(uiState.areaHa),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
-                    )
-                }
+            CalculationResultSection(title = "Obliczona powierzchnia") {
+                ResultRow(
+                    label = "Powierzchnia [m²]",
+                    value = "%.2f".format(uiState.areaM2),
+                    isHighlighted = true
+                )
+                ResultRow(
+                    label = "Hektary [ha]",
+                    value = "%.4f".format(uiState.areaHa)
+                )
+                ResultRow(
+                    label = "Liczba punktów",
+                    value = uiState.polygonPoints.size.toString()
+                )
             }
         }
     )
 
     if (showPointDialog) {
         PointSelectionDialog(
+            projectId = projectId,
+            pointDao = pointDao,
             points = uiState.availablePoints,
             onPointSelected = {
                 viewModel.addPointToPolygon(it)
@@ -132,14 +114,38 @@ fun AreaScreen(
 
 @Composable
 fun PointSelectionDialog(
+    projectId: Long,
+    pointDao: PointDao,
     points: List<GeoPoint>,
     onPointSelected: (GeoPoint) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var showAddPointDialog by remember { mutableStateOf(false) }
+
+    if (showAddPointDialog) {
+        com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog(
+            projectId = projectId,
+            pointDao = pointDao,
+            onDismiss = { showAddPointDialog = false },
+            onSuccess = { showAddPointDialog = false }
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Wybierz punkt", color = GeodeticOrange) },
+        title = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("WYBIERZ PUNKT", color = GeodeticOrange, style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = { showAddPointDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Dodaj nowy", tint = GeodeticOrange)
+                }
+            }
+        },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                 itemsIndexed(points) { _, point ->
@@ -148,7 +154,7 @@ fun PointSelectionDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "${point.name} (X: ${point.x}, Y: ${point.y})", 
+                            "${point.name} (X: ${point.x}, Y: ${point.y})",
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -157,7 +163,7 @@ fun PointSelectionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { 
+            TextButton(onClick = onDismiss) {
                 Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
         }

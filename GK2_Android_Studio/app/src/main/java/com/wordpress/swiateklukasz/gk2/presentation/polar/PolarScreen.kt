@@ -21,7 +21,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,151 +52,94 @@ fun PolarScreen(
         onAddPointClick = { showAddPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            // Przełącznik trybu
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = uiState.mode == PolarMode.CLASSIC,
-                    onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                ) {
-                    Text("Klasyczna")
+            CalculationFormSection(title = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem") {
+                // Przełącznik trybu
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = uiState.mode == PolarMode.CLASSIC,
+                        onClick = { viewModel.onModeChanged(PolarMode.CLASSIC) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+                    ) {
+                        Text("Klasyczna")
+                    }
+                    SegmentedButton(
+                        selected = uiState.mode == PolarMode.WITH_REFERENCE,
+                        onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                    ) {
+                        Text("Z nawiązaniem")
+                    }
                 }
-                SegmentedButton(
-                    selected = uiState.mode == PolarMode.WITH_REFERENCE,
-                    onClick = { viewModel.onModeChanged(PolarMode.WITH_REFERENCE) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                ) {
-                    Text("Z nawiązaniem")
-                }
-            }
 
-            Text(
-                text = if (uiState.mode == PolarMode.CLASSIC) "Dane: Tryb klasyczny" else "Dane: Z nawiązaniem",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
-
-            PointDropdown(
-                label = "Punkt stanowiska",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPoint,
-                onPointSelected = { viewModel.onPointSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
-
-            if (uiState.mode == PolarMode.WITH_REFERENCE) {
-                PointDropdown(
-                    label = "Punkt nawiązania",
-                    points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
-                    selectedPoint = uiState.referencePoint,
-                    onPointSelected = { viewModel.onReferencePointSelected(it) },
+                GeodeticPointDropdown(
+                    label = "Punkt stanowiska",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPoint,
+                    onPointSelected = { viewModel.onPointSelected(it) },
                     onAddPointClicked = { showAddPointDialog = true }
                 )
 
-                GeodeticInput(
-                    value = uiState.angle,
-                    onValueChange = { viewModel.onAngleChanged(it) },
-                    label = "Kąt [g]",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-            } else {
-                GeodeticInput(
-                    value = uiState.azimuth,
-                    onValueChange = { viewModel.onAzimuthChanged(it) },
-                    label = "Azymut [g]",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-            }
-
-            GeodeticInput(
-                value = uiState.distance,
-                onValueChange = { viewModel.onDistanceChanged(it) },
-                label = "Odległość [m]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            GeodeticInput(
-                value = uiState.newPointName,
-                onValueChange = { viewModel.onNewPointNameChanged(it) },
-                label = "Nazwa nowego punktu"
-            )
-
-            uiState.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-            }
-
-            GeodeticButton(
-                text = "OBLICZ I ZAPISZ",
-                onClick = { viewModel.calculateAndSave() },
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        resultContent = if (uiState.resultPoint != null) {
-            {
-                uiState.resultPoint?.let { result ->
-                    Text(
-                        text = "Wynik: ${result.name}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
+                if (uiState.mode == PolarMode.WITH_REFERENCE) {
+                    GeodeticPointDropdown(
+                        label = "Punkt nawiązania",
+                        points = uiState.points.filter { it.id != uiState.selectedPoint?.id },
+                        selectedPoint = uiState.referencePoint,
+                        onPointSelected = { viewModel.onReferencePointSelected(it) },
+                        onAddPointClicked = { showAddPointDialog = true }
                     )
-                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+
+                    GeodeticInput(
+                        value = uiState.angle,
+                        onValueChange = { viewModel.onAngleChanged(it) },
+                        label = "Kąt [g]",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                } else {
+                    GeodeticInput(
+                        value = uiState.azimuth,
+                        onValueChange = { viewModel.onAzimuthChanged(it) },
+                        label = "Azymut [g]",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                }
+
+                GeodeticInput(
+                    value = uiState.distance,
+                    onValueChange = { viewModel.onDistanceChanged(it) },
+                    label = "Odległość [m]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                GeodeticInput(
+                    value = uiState.newPointName,
+                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    label = "Nazwa nowego punktu"
+                )
+
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
+
+                GeodeticButton(
+                    text = "OBLICZ I ZAPISZ",
+                    onClick = { viewModel.calculateAndSave() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        resultContent = uiState.resultPoint?.let { result ->
+            {
+                CalculationResultSection(title = "Wynik: ${result.name}") {
+                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
+                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(label = "Numer punktu", value = result.name)
                 }
             }
-        } else null
+        }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PointDropdown(
-    label: String,
-    points: List<GeoPoint>,
-    selectedPoint: GeoPoint?,
-    onPointSelected: (GeoPoint) -> Unit,
-    onAddPointClicked: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+// Usuwamy stary PointDropdown, bo jest GeodeticPointDropdown w GeodeticComponents
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        GeodeticInput(
-            value = selectedPoint?.name ?: "Wybierz punkt",
-            onValueChange = {},
-            readOnly = true,
-            label = label,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor()
-        )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            points.forEach { point ->
-                DropdownMenuItem(
-                    text = { Text("${point.name} (X:${String.format("%.2f", point.x)}, Y:${String.format("%.2f", point.y)})") },
-                    onClick = {
-                        onPointSelected(point)
-                        expanded = false
-                    }
-                )
-            }
-            if (points.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            DropdownMenuItem(
-                text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
-                onClick = {
-                    expanded = false
-                    onAddPointClicked()
-                }
-            )
-        }
-    }
-}
 
 

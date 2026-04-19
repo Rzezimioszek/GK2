@@ -47,7 +47,7 @@ class LinearIntersectionViewModel(
         loadPoints()
     }
 
-    private fun loadPoints() {
+    fun loadPoints() {
         pointDao.getAllPoints()
             .onEach { entities ->
                 val projectPoints = entities
@@ -119,13 +119,15 @@ class LinearIntersectionViewModel(
                     )
                 }
             } else {
+                val p1 = results.first.copy(name = "P1")
+                val p2 = results.second.copy(name = "P2")
                 _uiState.update { 
                     it.copy(
-                        possibleResults = listOf(results.first, results.second),
+                        possibleResults = listOf(p1, p2),
                         errorMessage = null,
                         visualization = VisualizationData(
                             basePoints = listOf(pointA, pointB),
-                            resultPoints = listOf(results.first, results.second),
+                            resultPoints = listOf(p1, p2),
                             circles = listOf(
                                 pointA to distA,
                                 pointB to distB

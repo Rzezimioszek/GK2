@@ -33,140 +33,64 @@ fun AngleScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Kąt z trzech punktów", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                GeodeticCard(
-                    elevation = GeodeticElevation.High
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "Wybierz punkty",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GeodeticOrange
-                        )
+    CalculationScreenLayout(
+        title = "Kąt z trzech punktów",
+        onBackClick = { navController.popBackStack() },
+        visualization = uiState.visualization,
+        formContent = {
+            CalculationFormSection(title = "Wybierz punkty") {
+                GeodeticPointDropdown(
+                    label = "Lewe ramię (L)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedLeft,
+                    onPointSelected = { viewModel.onLeftSelected(it) },
+                    onAddPointClicked = { /* Tu by się przydał dialog, ale na razie brak */ }
+                )
 
-                        AnglePointDropdown(
-                            label = "Lewe ramię (L)",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedLeft,
-                            onPointSelected = { viewModel.onLeftSelected(it) }
-                        )
+                GeodeticPointDropdown(
+                    label = "Wierzchołek (S)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedVertex,
+                    onPointSelected = { viewModel.onVertexSelected(it) },
+                    onAddPointClicked = { /* Tu by się przydał dialog, ale na razie brak */ }
+                )
 
-                        AnglePointDropdown(
-                            label = "Wierzchołek (S)",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedVertex,
-                            onPointSelected = { viewModel.onVertexSelected(it) }
-                        )
+                GeodeticPointDropdown(
+                    label = "Prawe ramię (P)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedRight,
+                    onPointSelected = { viewModel.onRightSelected(it) },
+                    onAddPointClicked = { /* Tu by się przydał dialog, ale na razie brak */ }
+                )
 
-                        AnglePointDropdown(
-                            label = "Prawe ramię (P)",
-                            points = uiState.points,
-                            selectedPoint = uiState.selectedRight,
-                            onPointSelected = { viewModel.onRightSelected(it) }
-                        )
-
-                        uiState.errorMessage?.let {
-                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                        }
-
-                        GeodeticButton(
-                            text = "OBLICZ KĄT",
-                            onClick = { viewModel.calculate() },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
                 }
 
-                if (uiState.angleGrads != null) {
-                    GeodeticCard(
-                        elevation = GeodeticElevation.High
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "Wynik obliczeń",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = GeodeticOrange
-                            )
-
-                            ResultRow(label = "Kąt [grad]", value = String.format(Locale.US, "%.4f g", uiState.angleGrads))
-                            ResultRow(label = "Kąt [stopnie]", value = String.format(Locale.US, "%.4f °", uiState.angleDegrees))
-                        }
-                    }
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(80.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AnglePointDropdown(
-    label: String,
-    points: List<GeoPoint>,
-    selectedPoint: GeoPoint?,
-    onPointSelected: (GeoPoint) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        GeodeticInput(
-            value = selectedPoint?.name ?: "Wybierz punkt",
-            onValueChange = {},
-            readOnly = true,
-            label = label,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor()
-        )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            points.forEach { point ->
-                DropdownMenuItem(
-                    text = { Text(point.name) },
-                    onClick = {
-                        onPointSelected(point)
-                        expanded = false
-                    }
+                GeodeticButton(
+                    text = "OBLICZ KĄT",
+                    onClick = { viewModel.calculate() },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
-    }
+        },
+        resultContent = if (uiState.angleGrads != null) {
+            {
+                CalculationResultSection(title = "Wynik pomiaru kąta") {
+                    ResultRow(
+                        label = "Kąt [grad]", 
+                        value = String.format(Locale.US, "%.4f g", uiState.angleGrads),
+                        isHighlighted = true
+                    )
+                    ResultRow(
+                        label = "Kąt [stopnie]", 
+                        value = String.format(Locale.US, "%.4f °", uiState.angleDegrees)
+                    )
+                }
+            }
+        } else null
+    )
 }
+
+// Usuwamy stary AnglePointDropdown
+

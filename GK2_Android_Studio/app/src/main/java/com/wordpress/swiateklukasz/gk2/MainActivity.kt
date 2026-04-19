@@ -18,6 +18,7 @@ import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.presentation.navigation.AppNavigation
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 // Pomarańczowy schemat kolorów (Orange Accent)
 private val OrangePrimary = Color(0xFFFF9800)
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
                         if (isProjectContext) {
                             FloatingActionButton(
                                 onClick = { showAddPointDialog = true },
-                                containerColor = OrangePrimary,
+                                containerColor = GeodeticOrange,
                                 contentColor = Color.White
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = "Dodaj punkt")

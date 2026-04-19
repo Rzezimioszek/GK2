@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -79,8 +79,8 @@ fun HistoryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(SpaceM),
+                verticalArrangement = Arrangement.spacedBy(SpaceS)
             ) {
                 items(historyItems) { item ->
                     HistoryItemCard(item)
@@ -109,7 +109,7 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
                 )
             }
             
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(SpaceS))
             
             Text(
                 text = "WEJŚCIE:",
@@ -118,12 +118,12 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = item.inputData,
+                text = item.inputData.uppercase(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(SpaceS))
             
             Text(
                 text = "WYNIK:",
@@ -132,7 +132,7 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = item.resultSummary,
+                text = item.resultSummary.uppercase(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium

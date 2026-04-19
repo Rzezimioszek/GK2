@@ -32,7 +32,7 @@ import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticElevation
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -92,7 +92,7 @@ fun PointListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(300.dp)
-                    .padding(16.dp)
+                    .padding(SpaceM)
             ) {
                 ProjectSketch(
                     points = uiState.points,
@@ -105,7 +105,7 @@ fun PointListScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                    .padding(horizontal = SpaceL, vertical = SpaceS),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -130,9 +130,9 @@ fun PointListScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = SpaceM),
                 contentPadding = PaddingValues(bottom = 80.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(SpaceXS)
             ) {
                 itemsIndexed(uiState.points) { index, point ->
                     val isSelected = uiState.selectedPointIds.contains(point.id)
@@ -145,7 +145,7 @@ fun PointListScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = SpaceXS),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -182,7 +182,7 @@ fun TableHeader() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 8.dp),
+            .padding(horizontal = SpaceXL, vertical = SpaceS),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

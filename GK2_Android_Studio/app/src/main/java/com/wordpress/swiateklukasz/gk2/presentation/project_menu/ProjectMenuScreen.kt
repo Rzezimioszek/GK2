@@ -87,19 +87,19 @@ fun ProjectMenuScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = SpaceL)
         ) {
             // HERO SECTION
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(SpaceL))
             
             Text(
                 text = projectName.uppercase(),
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 lineHeight = 8.sp
             )
             
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(SpaceM))
 
             // TOOLS GRID
             ToolGrid(projectId = projectId, navController = navController)
@@ -125,12 +125,12 @@ fun ToolGrid(projectId: Long, navController: NavController) {
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(1),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 32.dp)
+        horizontalArrangement = Arrangement.spacedBy(SpaceS),
+        verticalArrangement = Arrangement.spacedBy(SpaceS),
+        contentPadding = PaddingValues(bottom = SpaceXL)
     ) {
         itemsIndexed(tools) { index, tool ->
-            val itemHeight = if (index % 3 == 0) 120.dp else 120.dp
+            val itemHeight = 120.dp
             
             GeodeticCard(
                 modifier = Modifier
@@ -145,7 +145,7 @@ fun ToolGrid(projectId: Long, navController: NavController) {
                     Icon(
                         imageVector = tool.icon,
                         contentDescription = null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(SpaceXL),
                         tint = if (index == 0) GeodeticOrange else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     

@@ -52,131 +52,68 @@ fun OrthogonalScreen(
         onAddPointClick = { showAddPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            Text(
-                text = "Linia osnowy (A -> B)",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
+            CalculationFormSection(title = "Linia osnowy (A -> B)") {
+                GeodeticPointDropdown(
+                    label = "Punkt A (Początek)",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPointA,
+                    onPointSelected = { viewModel.onPointASelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            OrthogonalPointDropdown(
-                label = "Punkt A (Początek)",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPointA,
-                onPointSelected = { viewModel.onPointASelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
-
-            OrthogonalPointDropdown(
-                label = "Punkt B (Kierunek)",
-                points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
-                selectedPoint = uiState.selectedPointB,
-                onPointSelected = { viewModel.onPointBSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Miary",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
-
-            GeodeticInput(
-                value = uiState.chainage,
-                onValueChange = { viewModel.onChainageChanged(it) },
-                label = "Bieżąca [m]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            GeodeticInput(
-                value = uiState.offset,
-                onValueChange = { viewModel.onOffsetChanged(it) },
-                label = "Domiar [m] (+ prawo, - lewo)",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            GeodeticInput(
-                value = uiState.newPointName,
-                onValueChange = { viewModel.onNewPointNameChanged(it) },
-                label = "Nazwa nowego punktu"
-            )
-
-            uiState.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                GeodeticPointDropdown(
+                    label = "Punkt B (Kierunek)",
+                    points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
+                    selectedPoint = uiState.selectedPointB,
+                    onPointSelected = { viewModel.onPointBSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
             }
 
-            GeodeticButton(
-                text = "OBLICZ I ZAPISZ",
-                onClick = { viewModel.calculateAndSave() },
-                modifier = Modifier.fillMaxWidth()
-            )
+            CalculationFormSection(title = "Miary") {
+                GeodeticInput(
+                    value = uiState.chainage,
+                    onValueChange = { viewModel.onChainageChanged(it) },
+                    label = "Bieżąca [m]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                GeodeticInput(
+                    value = uiState.offset,
+                    onValueChange = { viewModel.onOffsetChanged(it) },
+                    label = "Domiar [m] (+ prawo, - lewo)",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                GeodeticInput(
+                    value = uiState.newPointName,
+                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    label = "Nazwa nowego punktu"
+                )
+
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
+
+                GeodeticButton(
+                    text = "OBLICZ I ZAPISZ",
+                    onClick = { viewModel.calculateAndSave() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
-        resultContent = if (uiState.resultPoint != null) {
+        resultContent = uiState.resultPoint?.let { result ->
             {
-                uiState.resultPoint?.let { result ->
-                    Text(
-                        text = "Wynik: ${result.name}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
-                    )
-                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                CalculationResultSection(title = "Wynik: ${result.name}") {
+                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
+                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(label = "Nazwa punktu", value = result.name)
                 }
             }
-        } else null
+        }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun OrthogonalPointDropdown(
-    label: String,
-    points: List<GeoPoint>,
-    selectedPoint: GeoPoint?,
-    onPointSelected: (GeoPoint) -> Unit,
-    onAddPointClicked: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+// Usuwamy stary OrthogonalPointDropdown
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        GeodeticInput(
-            value = selectedPoint?.name ?: "Wybierz punkt",
-            onValueChange = {},
-            readOnly = true,
-            label = label,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor()
-        )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            points.forEach { point ->
-                DropdownMenuItem(
-                    text = { Text("${point.name} (X:${String.format("%.2f", point.x)}, Y:${String.format("%.2f", point.y)})") },
-                    onClick = {
-                        onPointSelected(point)
-                        expanded = false
-                    }
-                )
-            }
-            if (points.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            DropdownMenuItem(
-                text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
-                onClick = {
-                    expanded = false
-                    onAddPointClicked()
-                }
-            )
-        }
-    }
-}
 

@@ -22,7 +22,7 @@ import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
@@ -63,123 +63,66 @@ fun AngularIntersectionScreen(
         onAddPointClick = { showAddPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            Text(
-                text = "Hausbrandt (cotangensy)",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
+            CalculationFormSection(title = "Hausbrandt (cotangensy)") {
+                GeodeticPointDropdown(
+                    label = "Punkt A",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedA,
+                    onPointSelected = { viewModel.onPointASelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            AngularPointDropdown(
-                label = "Punkt A",
-                points = uiState.points,
-                selectedPoint = uiState.selectedA,
-                onPointSelected = { viewModel.onPointASelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
+                GeodeticInput(
+                    value = uiState.alpha,
+                    onValueChange = { viewModel.onAlphaChanged(it) },
+                    label = "Kąt Alpha [grad]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
 
-            GeodeticInput(
-                value = uiState.alpha,
-                onValueChange = { viewModel.onAlphaChanged(it) },
-                label = "Kąt Alpha [grad]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
+                GeodeticPointDropdown(
+                    label = "Punkt B",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedB,
+                    onPointSelected = { viewModel.onPointBSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            AngularPointDropdown(
-                label = "Punkt B",
-                points = uiState.points,
-                selectedPoint = uiState.selectedB,
-                onPointSelected = { viewModel.onPointBSelected(it) },
-                onAddPointClicked = { showAddPointDialog = true }
-            )
+                GeodeticInput(
+                    value = uiState.beta,
+                    onValueChange = { viewModel.onBetaChanged(it) },
+                    label = "Kąt Beta [grad]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
 
-            GeodeticInput(
-                value = uiState.beta,
-                onValueChange = { viewModel.onBetaChanged(it) },
-                label = "Kąt Beta [grad]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
+                GeodeticInput(
+                    value = uiState.newPointName,
+                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    label = "Nazwa nowego punktu"
+                )
 
-            GeodeticInput(
-                value = uiState.newPointName,
-                onValueChange = { viewModel.onNewPointNameChanged(it) },
-                label = "Nazwa nowego punktu"
-            )
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
 
-            uiState.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                GeodeticButton(
+                    text = "OBLICZ I ZAPISZ",
+                    onClick = { viewModel.calculateAndSave() },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            GeodeticButton(
-                text = "OBLICZ I ZAPISZ",
-                onClick = { viewModel.calculateAndSave() },
-                modifier = Modifier.fillMaxWidth()
-            )
         },
-        resultContent = if (uiState.resultPoint != null) {
+        resultContent = uiState.resultPoint?.let { result ->
             {
-                uiState.resultPoint?.let { result ->
-                    Text(
-                        text = "Wynik: ${result.name}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = GeodeticOrange
-                    )
-                    ResultRow(label = "X [N]", value = String.format("%.3f", result.x))
-                    ResultRow(label = "Y [E]", value = String.format("%.3f", result.y))
+                CalculationResultSection(title = "Wynik: ${result.name}") {
+                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
+                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(label = "Numer punktu", value = result.name)
                 }
             }
-        } else null
+        }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AngularPointDropdown(
-    label: String,
-    points: List<GeoPoint>,
-    selectedPoint: GeoPoint?,
-    onPointSelected: (GeoPoint) -> Unit,
-    onAddPointClicked: () -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+// Usuwamy stary AngularPointDropdown
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        GeodeticInput(
-            value = selectedPoint?.name ?: "Wybierz punkt",
-            onValueChange = {},
-            readOnly = true,
-            label = label,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor()
-        )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            points.forEach { point ->
-                DropdownMenuItem(
-                    text = { Text(point.name) },
-                    onClick = {
-                        onPointSelected(point)
-                        expanded = false
-                    }
-                )
-            }
-            if (points.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            DropdownMenuItem(
-                text = { Text("➕ Dodaj nowy punkt", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
-                onClick = {
-                    expanded = false
-                    onAddPointClicked()
-                }
-            )
-        }
-    }
-}
 

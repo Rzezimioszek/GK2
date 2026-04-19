@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlin.math.min
 
 /**
@@ -121,8 +122,8 @@ fun ProjectSketch(
         Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(SpaceS),
+            horizontalArrangement = Arrangement.spacedBy(SpaceS)
         ) {
             IconButton(
                 onClick = {

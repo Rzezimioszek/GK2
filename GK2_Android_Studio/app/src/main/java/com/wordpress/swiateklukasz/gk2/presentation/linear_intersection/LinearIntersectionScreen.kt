@@ -19,7 +19,7 @@ import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
-import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,100 +33,101 @@ fun LinearIntersectionScreen(
         factory = LinearIntersectionViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
     )
     val uiState by viewModel.uiState.collectAsState()
+    var showAddPointDialog by remember { mutableStateOf(false) }
 
     CalculationScreenLayout(
         title = "Wcięcie Liniowe",
         onBackClick = { navController.popBackStack() },
+        onAddPointClick = { showAddPointDialog = true },
         visualization = uiState.visualization,
         formContent = {
-            Text(
-                text = "Dane wejściowe",
-                style = MaterialTheme.typography.titleMedium,
-                color = GeodeticOrange
-            )
+            CalculationFormSection(title = "Dane wejściowe") {
+                GeodeticPointDropdown(
+                    label = "Punkt A",
+                    points = uiState.points,
+                    selectedPoint = uiState.selectedPointA,
+                    onPointSelected = { viewModel.onPointASelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            LinearPointDropdown(
-                label = "Punkt A",
-                points = uiState.points,
-                selectedPoint = uiState.selectedPointA,
-                onPointSelected = { viewModel.onPointASelected(it) }
-            )
+                GeodeticInput(
+                    value = uiState.distanceA,
+                    onValueChange = { viewModel.onDistanceAChanged(it) },
+                    label = "Odległość od A [m]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
 
-            GeodeticInput(
-                value = uiState.distanceA,
-                onValueChange = { viewModel.onDistanceAChanged(it) },
-                label = "Odległość od A [m]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
+                GeodeticPointDropdown(
+                    label = "Punkt B",
+                    points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
+                    selectedPoint = uiState.selectedPointB,
+                    onPointSelected = { viewModel.onPointBSelected(it) },
+                    onAddPointClicked = { showAddPointDialog = true }
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                GeodeticInput(
+                    value = uiState.distanceB,
+                    onValueChange = { viewModel.onDistanceBChanged(it) },
+                    label = "Odległość od B [m]",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
 
-            LinearPointDropdown(
-                label = "Punkt B",
-                points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
-                selectedPoint = uiState.selectedPointB,
-                onPointSelected = { viewModel.onPointBSelected(it) }
-            )
+                uiState.errorMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                }
 
-            GeodeticInput(
-                value = uiState.distanceB,
-                onValueChange = { viewModel.onDistanceBChanged(it) },
-                label = "Odległość od B [m]",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-
-            uiState.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                GeodeticButton(
+                    text = "OBLICZ",
+                    onClick = { viewModel.calculate() },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            GeodeticButton(
-                text = "OBLICZ",
-                onClick = { viewModel.calculate() },
-                modifier = Modifier.fillMaxWidth()
-            )
         },
         resultContent = if (uiState.possibleResults.isNotEmpty()) {
             {
                 uiState.possibleResults.forEachIndexed { index, point ->
-                    ResultItem(
+                    CalculationResultSection(
                         title = "Rozwiązanie ${index + 1}",
-                        point = point,
-                        onSave = { name ->
-                            viewModel.savePoint(point, name)
-                            navController.popBackStack()
-                        }
-                    )
-                    if (index < uiState.possibleResults.size - 1) {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        onSaveClicked = null // Obsłużone wewnątrz ResultItem
+                    ) {
+                        ResultItem(
+                            point = point,
+                            onSave = { name ->
+                                viewModel.savePoint(point, name)
+                                navController.popBackStack()
+                            }
+                        )
                     }
                 }
             }
         } else null
     )
+
+    if (showAddPointDialog) {
+        com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog(
+            projectId = projectId,
+            pointDao = pointDao,
+            onDismiss = { showAddPointDialog = false },
+            onSuccess = {
+                showAddPointDialog = false
+                viewModel.loadPoints()
+            }
+        )
+    }
 }
 
 @Composable
 fun ResultItem(
-    title: String,
     point: GeoPoint,
     onSave: (String) -> Unit
 ) {
     var pointName by remember { mutableStateOf("") }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(SpaceM)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = GeodeticOrange
-        )
-
-        ResultRow(label = "X [N]", value = String.format("%.3f", point.x))
-        ResultRow(label = "Y [E]", value = String.format("%.3f", point.y))
-
-        Spacer(modifier = Modifier.height(8.dp))
+        ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", point.x), isHighlighted = true)
+        ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", point.y))
 
         GeodeticInput(
             value = pointName,
@@ -143,43 +144,6 @@ fun ResultItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LinearPointDropdown(
-    label: String,
-    points: List<GeoPoint>,
-    selectedPoint: GeoPoint?,
-    onPointSelected: (GeoPoint) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+// Usuwamy stary LinearPointDropdown
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded }
-    ) {
-        GeodeticInput(
-            value = selectedPoint?.name ?: "Wybierz punkt",
-            onValueChange = {},
-            readOnly = true,
-            label = label,
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor()
-        )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            points.forEach { point ->
-                DropdownMenuItem(
-                    text = { Text("${point.name} (X:${String.format("%.2f", point.x)}, Y:${String.format("%.2f", point.y)})") },
-                    onClick = {
-                        onPointSelected(point)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
 
