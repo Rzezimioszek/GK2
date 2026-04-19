@@ -1,227 +1,343 @@
 package com.wordpress.swiateklukasz.gk2.presentation.dashboard
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectEntity
+import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticButton
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
+import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticInput
+import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
+import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.ProjectViewModel
+import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
+import com.wordpress.swiateklukasz.gk2.ui.theme.SpaceM
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
-import androidx.navigation.NavController
-import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
-import com.wordpress.swiateklukasz.gk2.data.SessionManager
-import com.wordpress.swiateklukasz.gk2.data.local.ProjectEntity
-import com.wordpress.swiateklukasz.gk2.presentation.components.*
-import com.wordpress.swiateklukasz.gk2.ui.theme.*
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectListScreen(
-    repository: ProjectRepository,
-    navController: NavController,
-    modifier: Modifier = Modifier
+    viewModel: ProjectViewModel,
+    fileExportService: FileImportService, // Wykorzystujemy istniejący serwis do eksportu
+    onProjectClick: (ProjectEntity) -> Unit
 ) {
-    val projects by repository.getProjects().collectAsState(initial = emptyList())
+    val projects by viewModel.projects.collectAsState()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showCreateDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var projectToExport by remember { mutableStateOf<ProjectEntity?>(null) }
+    var projectToImport by remember { mutableStateOf<ProjectEntity?>(null) }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                projectToImport?.let { project ->
+                    val count = viewModel.importPoints(project.id, it, context)
+                    snackbarHostState.showSnackbar("Zaimportowano $count punktów do projektu ${project.name}")
+                    projectToImport = null
+                }
+            }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        uri?.let {
+            scope.launch {
+                projectToExport?.let { project ->
+                    val points = viewModel.getPointsForProject(project.id)
+                    fileExportService.exportPointsToText(it, context, points)
+                    snackbarHostState.showSnackbar("Eksport zakończony: ${project.name}_points.txt")
+                    projectToExport = null
+                }
+            }
+        }
+    }
+
+    var showNameDialog by remember { mutableStateOf(false) }
+    var projectToEdit by remember { mutableStateOf<ProjectEntity?>(null) }
+    var projectToDelete by remember { mutableStateOf<ProjectEntity?>(null) }
+    var nameInput by remember { mutableStateOf("") }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("MOJE PROJEKTY", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            TopAppBar(
+                title = { 
+                    Text(
+                        "REJESTR PROJEKTÓW", 
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold 
+                    ) 
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = GeodeticOrange
                 )
             )
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showCreateDialog = true },
+                onClick = {
+                    projectToEdit = null
+                    nameInput = ""
+                    showNameDialog = true
+                },
                 containerColor = GeodeticOrange,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Nowy projekt")
+                Icon(Icons.Default.Add, contentDescription = "Dodaj projekt")
             }
         }
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = SpaceM)
+                .padding(padding),
+            contentPadding = PaddingValues(SpaceM),
+            verticalArrangement = Arrangement.spacedBy(SpaceM)
         ) {
-            Spacer(modifier = Modifier.height(SpaceS))
-            
-            QuickStartButton(
-                onClick = {
-                    scope.launch {
-                        repository.startQuickProject()
-                        val newId = SessionManager.getCurrentProjectIdValue()
-                        if (newId != null) {
-                            navController.navigate("project_menu/$newId")
-                        }
+            items(projects, key = { it.id }) { project ->
+                ProjectItem(
+                    project = project,
+                    onClick = { onProjectClick(project) },
+                    onRename = {
+                        projectToEdit = project
+                        nameInput = project.name
+                        showNameDialog = true
+                    },
+                    onDelete = { projectToDelete = project },
+                    onExport = {
+                        projectToExport = project
+                        exportLauncher.launch("${project.name}_points.txt")
+                    },
+                    onImport = {
+                        projectToImport = project
+                        importLauncher.launch("*/*")
                     }
-                }
-            )
-
-            Spacer(modifier = Modifier.height(SpaceM))
-
-            if (projects.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Brak projektów. Stwórz nowy lub użyj Szybkiego Startu.", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(SpaceS),
-                    contentPadding = PaddingValues(bottom = 80.dp)
-                ) {
-                    items(projects, key = { it.id }) { project ->
-                        val pointsCount by repository.getPointsCount(project.id).collectAsState(initial = 0)
-                        ProjectCard(
-                            project = project,
-                            pointsCount = pointsCount,
-                            onClick = {
-                                navController.navigate("project_menu/${project.id}")
-                            }
-                        )
-                    }
-                }
+                )
             }
         }
+    }
 
-        if (showCreateDialog) {
-            CreateProjectDialog(
-                onDismiss = { showCreateDialog = false },
-                onConfirm = { name, desc ->
-                    scope.launch {
-                        repository.createProject(name, desc)
-                        showCreateDialog = false
-                    }
+    if (showNameDialog) {
+        ProjectNameDialog(
+            initialName = nameInput,
+            isEdit = projectToEdit != null,
+            onDismiss = { showNameDialog = false },
+            onConfirm = { name ->
+                if (projectToEdit == null) {
+                    viewModel.createProject(name)
+                } else {
+                    viewModel.renameProject(projectToEdit!!.id, name)
                 }
-            )
-        }
+                showNameDialog = false
+            }
+        )
+    }
+
+    projectToDelete?.let { project ->
+        DeleteProjectDialog(
+            projectName = project.name,
+            onDismiss = { projectToDelete = null },
+            onConfirm = {
+                viewModel.deleteProject(project.id)
+                projectToDelete = null
+                scope.launch {
+                    snackbarHostState.showSnackbar("Projekt usunięty")
+                }
+            }
+        )
     }
 }
 
 @Composable
-fun QuickStartButton(onClick: () -> Unit) {
-    GeodeticCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp),
-        onClick = onClick,
-        elevation = GeodeticElevation.High
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Text(
-                "SZYBKI START",
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 18.sp,
-                color = GeodeticOrange
-            )
-        }
-    }
-}
-
-@Composable
-fun ProjectCard(
+fun ProjectItem(
     project: ProjectEntity,
-    pointsCount: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-    val dateString = remember(project.lastModifiedAt) { dateFormat.format(Date(project.lastModifiedAt)) }
+    var showMenu by remember { mutableStateOf(false) }
+    val dateFormatter = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
 
     GeodeticCard(
-        modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        elevation = GeodeticElevation.Low
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = project.name.uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                TechnicalBadge(text = "$pointsCount PKT")
+                Spacer(modifier = Modifier.height(4.dp))
+                TechnicalBadge(text = dateFormatter.format(Date(project.updatedAt)))
             }
-            
-            Spacer(modifier = Modifier.height(SpaceXS))
-            
-            if (!project.description.isNullOrBlank()) {
-                Text(
-                    text = project.description.uppercase(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                )
-                Spacer(modifier = Modifier.height(SpaceS))
+
+            Box {
+                IconButton(onClick = { showMenu = true }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Menu projektu",
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("OTWÓRZ") },
+                        onClick = {
+                            showMenu = false
+                            onClick()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("ZMIEŃ NAZWĘ") },
+                        onClick = {
+                            showMenu = false
+                            onRename()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("IMPORTUJ PUNKTY") },
+                        onClick = {
+                            showMenu = false
+                            onImport()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("EKSPORTUJ PUNKTY") },
+                        onClick = {
+                            showMenu = false
+                            onExport()
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    DropdownMenuItem(
+                        text = { Text("USUŃ", color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            showMenu = false
+                            onDelete()
+                        }
+                    )
+                }
             }
-            
-            Text(
-                text = "EDYTOWANO: $dateString",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            )
         }
     }
 }
 
 @Composable
-fun CreateProjectDialog(
+fun ProjectNameDialog(
+    initialName: String,
+    isEdit: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, desc: String?) -> Unit
+    onConfirm: (String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(initialName) }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("NOWY PROJEKT", color = GeodeticOrange, fontWeight = FontWeight.Bold) },
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        title = {
+            Text(
+                text = if (isEdit) "ZMIEŃ NAZWĘ PROJEKTU" else "NOWY PROJEKT",
+                style = MaterialTheme.typography.titleMedium,
+                color = GeodeticOrange,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SpaceM)) {
-                GeodeticInput(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = "NAZWA PROJEKTU"
-                )
-                GeodeticInput(
-                    value = desc,
-                    onValueChange = { desc = it },
-                    label = "OPIS (OPCJONALNIE)"
-                )
-            }
+            GeodeticInput(
+                value = name,
+                onValueChange = { name = it },
+                label = "NAZWA PROJEKTU",
+                placeholder = "Wpisz nazwę...",
+                modifier = Modifier.focusRequester(focusRequester)
+            )
         },
         confirmButton = {
             GeodeticButton(
-                text = "UTWÓRZ",
-                onClick = { if (name.isNotBlank()) onConfirm(name, desc.ifBlank { null }) },
-                enabled = name.isNotBlank()
+                text = "ZAPISZ",
+                enabled = name.isNotBlank(),
+                onClick = { onConfirm(name) }
             )
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
-                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onDismiss) {
+                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            }
+        }
+    )
+}
+
+@Composable
+fun DeleteProjectDialog(
+    projectName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        title = {
+            Text(
+                "USUWANIE PROJEKTU",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                "Czy na pewno chcesz usunąć projekt \"${projectName.uppercase()}\"? Operacja spowoduje usunięcie wszystkich powiązanych punktów i jest nieodwracalna.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            GeodeticButton(
+                text = "USUŃ",
+                onClick = onConfirm
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("ANULUJ", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
         }
     )

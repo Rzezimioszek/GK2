@@ -1,39 +1,22 @@
 package com.wordpress.swiateklukasz.gk2.data.local
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.Query
+import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Interfejs DAO (Data Access Object) dla operacji na tabeli "projects".
- */
 @Dao
 interface ProjectDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProject(project: ProjectEntity): Long
 
-    /**
-     * Pobiera wszystkie projekty posortowane według daty ostatniej modyfikacji (od najnowszych).
-     *
-     * @return Strumień Flow zawierający listę wszystkich projektów.
-     */
-    @Query("SELECT * FROM projects ORDER BY lastModifiedAt DESC")
-    fun getAllProjects(): Flow<List<ProjectEntity>>
+    @Update
+    suspend fun updateProject(project: ProjectEntity)
 
-    /**
-     * Dodaje nowy projekt do bazy danych.
-     *
-     * @param project Encja projektu do zapisania.
-     * @return ID nowo utworzonego projektu.
-     */
-    @Insert
-    suspend fun insert(project: ProjectEntity): Long
-
-    /**
-     * Usuwa podany projekt z bazy danych.
-     *
-     * @param project Encja projektu do usunięcia.
-     */
     @Delete
-    suspend fun delete(project: ProjectEntity): Int
+    suspend fun deleteProject(project: ProjectEntity)
+
+    @Query("SELECT * FROM projects ORDER BY updatedAt DESC")
+    fun getProjects(): Flow<List<ProjectEntity>>
+
+    @Query("SELECT * FROM projects WHERE id = :id")
+    suspend fun getProjectById(id: Long): ProjectEntity?
 }

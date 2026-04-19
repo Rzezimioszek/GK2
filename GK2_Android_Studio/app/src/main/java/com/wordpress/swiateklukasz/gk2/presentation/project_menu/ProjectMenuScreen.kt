@@ -38,7 +38,7 @@ class ProjectMenuViewModel(
     }
 
     private fun fetchProjectName() {
-        projectDao.getAllProjects()
+        projectDao.getProjects()
             .map { projects -> 
                 projects.find { it.id == projectId }?.name ?: "Nieznany projekt" 
             }

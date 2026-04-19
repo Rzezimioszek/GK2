@@ -19,7 +19,7 @@ class ProjectRepository(
     /**
      * Pobiera strumień wszystkich projektów z bazy danych.
      */
-    fun getProjects(): Flow<List<ProjectEntity>> = projectDao.getAllProjects()
+    fun getProjects(): Flow<List<ProjectEntity>> = projectDao.getProjects()
 
     /**
      * Pobiera liczbę punktów w projekcie.
@@ -30,7 +30,7 @@ class ProjectRepository(
      * Usuwa podany projekt z bazy danych.
      */
     suspend fun delete(project: ProjectEntity) {
-        projectDao.delete(project)
+        projectDao.deleteProject(project)
     }
 
     /**
@@ -44,11 +44,10 @@ class ProjectRepository(
         val now = System.currentTimeMillis()
         val project = ProjectEntity(
             name = name,
-            description = description,
             createdAt = now,
-            lastModifiedAt = now
+            updatedAt = now
         )
-        return projectDao.insert(project)
+        return projectDao.insertProject(project)
     }
 
     /**

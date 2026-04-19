@@ -51,6 +51,9 @@ interface PointDao {
     @Query("SELECT * FROM points WHERE projectId = :projectId")
     fun getPointsForProject(projectId: Long): Flow<List<PointEntity>>
 
+    @Query("SELECT * FROM points WHERE projectId = :projectId")
+    suspend fun getPointsForProjectOnce(projectId: Long): List<PointEntity>
+
     @Query("SELECT * FROM points WHERE id = :id")
     suspend fun getPointById(id: String): PointEntity?
 

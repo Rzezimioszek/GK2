@@ -8,9 +8,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.compose.runtime.remember
 import com.wordpress.swiateklukasz.gk2.data.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
+import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.angle.AngleScreen
@@ -18,6 +20,7 @@ import com.wordpress.swiateklukasz.gk2.presentation.angular_intersection.Angular
 import com.wordpress.swiateklukasz.gk2.presentation.area.AreaScreen
 import com.wordpress.swiateklukasz.gk2.presentation.area.AreaViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.ProjectViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionScreen
 import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
 import com.wordpress.swiateklukasz.gk2.presentation.point_list.PointListScreen
@@ -104,9 +107,16 @@ fun AppNavigation(
     ) {
         // Ekran listy projektów (Dashboard)
         composable(Screen.ProjectList.route) {
+            val fileImportService = remember { FileImportService(pointDao) }
+            val viewModel: ProjectViewModel = viewModel(
+                factory = ProjectViewModel.Factory(projectDao, pointDao, fileImportService)
+            )
             ProjectListScreen(
-                repository = projectRepository,
-                navController = navController
+                viewModel = viewModel,
+                fileExportService = fileImportService,
+                onProjectClick = { project ->
+                    navController.navigate(Screen.ProjectMenu.createRoute(project.id))
+                }
             )
         }
 
