@@ -25,6 +25,8 @@ import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticInput
 import com.wordpress.swiateklukasz.gk2.presentation.components.GlassOverlay
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
+
+
 @Composable
 fun AddPointDialog(
     projectId: Long,
@@ -35,6 +37,8 @@ fun AddPointDialog(
     val viewModel: AddPointViewModel = viewModel(
         factory = AddPointViewModel.Factory(projectId, pointDao)
     )
+
+
     val uiState by viewModel.uiState.collectAsState()
 
     if (uiState.isSuccess) {

@@ -8,7 +8,9 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.domain.repository.CoordinateTransformService
 import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -18,7 +20,9 @@ import java.util.Locale
  */
 data class PointListUiState(
     val points: List<GeoPoint> = emptyList(),
+    val wgsPoints: List<GeoPoint> = emptyList(),
     val selectedPointIds: Set<String> = emptySet(),
+    val isMapView: Boolean = false,
     val minX: Double = 0.0,
     val maxX: Double = 0.0,
     val minY: Double = 0.0,
@@ -36,6 +40,7 @@ class PointListViewModel(
     private val fileImportService: FileImportService
 ) : ViewModel() {
 
+    private val transformService = CoordinateTransformService()
     private val _uiState = MutableStateFlow(PointListUiState())
     val uiState: StateFlow<PointListUiState> = _uiState.asStateFlow()
 
@@ -43,31 +48,37 @@ class PointListViewModel(
         observePoints()
     }
 
+    @OptIn(FlowPreview::class)
     private fun observePoints() {
         pointDao.getPointsForProject(projectId)
+            .distinctUntilChanged()
+            .debounce(300L)
             .onEach { entities ->
-                val points = entities.map { it.toDomain() }
+                val rawPoints = entities.map { it.toDomain() }
+                // Mapa potrzebuje WGS84, Szkic potrzebuje PL2000
+                val mapPoints = transformService.transformPointsToWgs84(rawPoints)
                 
                 val minX: Double
                 val maxX: Double
                 val minY: Double
                 val maxY: Double
 
-                if (points.isEmpty()) {
+                if (rawPoints.isEmpty()) {
                     minX = 0.0
                     maxX = 0.0
                     minY = 0.0
                     maxY = 0.0
                 } else {
-                    minX = points.minOf { it.x }
-                    maxX = points.maxOf { it.x }
-                    minY = points.minOf { it.y }
-                    maxY = points.maxOf { it.y }
+                    minX = rawPoints.minOf { it.x }
+                    maxX = rawPoints.maxOf { it.x }
+                    minY = rawPoints.minOf { it.y }
+                    maxY = rawPoints.maxOf { it.y }
                 }
 
                 _uiState.update {
                     it.copy(
-                        points = points,
+                        points = rawPoints, // Do listy i szkicu (PL2000)
+                        wgsPoints = mapPoints, // Do MapLibre
                         minX = minX,
                         maxX = maxX,
                         minY = minY,
@@ -120,6 +131,10 @@ class PointListViewModel(
             }
             state.copy(selectedPointIds = newSelection)
         }
+    }
+
+    fun toggleViewMode() {
+        _uiState.update { it.copy(isMapView = !it.isMapView) }
     }
 
     fun clearSelection() {

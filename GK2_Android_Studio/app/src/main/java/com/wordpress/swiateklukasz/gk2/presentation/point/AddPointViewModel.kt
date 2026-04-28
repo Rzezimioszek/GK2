@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -22,6 +24,10 @@ data class AddPointUiState(
     val isSuccess: Boolean = false
 )
 
+sealed interface AddPointEvent {
+    data object Success : AddPointEvent
+}
+
 class AddPointViewModel(
     private val projectId: Long,
     private val pointDao: PointDao
@@ -29,6 +35,9 @@ class AddPointViewModel(
 
     private val _uiState = MutableStateFlow(AddPointUiState())
     val uiState: StateFlow<AddPointUiState> = _uiState.asStateFlow()
+
+    private val _events = Channel<AddPointEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     fun onNameChanged(name: String) {
         _uiState.update { it.copy(name = name, errorMessage = null) }
@@ -74,6 +83,7 @@ class AddPointViewModel(
                 )
                 pointDao.upsert(newPoint.toEntity(projectId))
                 _uiState.update { it.copy(isSuccess = true) }
+                _events.send(AddPointEvent.Success)
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = "Błąd zapisu: ${e.message}") }
             }

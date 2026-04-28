@@ -14,6 +14,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Schema
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.ContentCopy
+import com.wordpress.swiateklukasz.gk2.presentation.map.MapViewContainer
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.*
@@ -101,6 +111,13 @@ fun PointListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { viewModel.toggleViewMode() }) {
+                        Icon(
+                            imageVector = if (uiState.isMapView) Icons.Default.Schema else Icons.Default.Map,
+                            contentDescription = "Przełącz widok",
+                            tint = GeodeticOrange
+                        )
+                    }
                     IconButton(onClick = { importLauncher.launch("*/*") }) {
                         Icon(Icons.Default.FileUpload, contentDescription = "Importuj", tint = GeodeticOrange)
                     }
@@ -127,19 +144,30 @@ fun PointListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // GÓRA - Szkic projektu
+            // GÓRA - Szkic projektu / Mapa
             GeodeticCard(
                 elevation = GeodeticElevation.High,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp)
+                    .height(350.dp)
                     .padding(SpaceM)
             ) {
-                ProjectSketch(
-                    points = uiState.points,
-                    selectedPointIds = uiState.selectedPointIds,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (uiState.isMapView) {
+                    MapViewContainer(
+                        points = uiState.wgsPoints,
+                        visualizationData = VisualizationData(
+                            basePoints = uiState.wgsPoints,
+                            highlightedPoints = uiState.wgsPoints.filter { it.id in uiState.selectedPointIds }
+                        ),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    ProjectSketch(
+                        points = uiState.points,
+                        selectedPointIds = uiState.selectedPointIds,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
             // DÓŁ - Tabela punktów
