@@ -110,10 +110,10 @@ fun ProjectMenuScreen(
 @Composable
 fun ToolGrid(projectId: Long, navController: NavController) {
     val tools = listOf(
+        ToolItem("Baza Punktów i Szkic", Icons.Default.Map, "points/$projectId"),
         ToolItem("Azymut i Odległość", Icons.Default.Explore, "azimuth/$projectId"),
         ToolItem("Metoda Biegunowa", Icons.Default.AdsClick, "polar/$projectId"),
         ToolItem("Domiar Ortogonalny", Icons.Default.Straighten, "orthogonal/$projectId"),
-        ToolItem("Baza Punktów i Szkic", Icons.Default.Map, "points/$projectId"),
         ToolItem("Kąt z 3 punktów", Icons.Default.ChangeHistory, "angle/$projectId"),
         ToolItem("Wcięcie liniowe", Icons.Default.FilterCenterFocus, "linear/$projectId"),
         ToolItem("Wcięcie kątowe", Icons.Default.Architecture, "angular/$projectId"),
