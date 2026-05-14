@@ -1,9 +1,8 @@
 package com.wordpress.swiateklukasz.gk2.presentation.project_menu
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -13,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -21,9 +21,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
-import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlinx.coroutines.flow.*
+
 
 class ProjectMenuViewModel(
     private val projectId: Long,
@@ -47,7 +47,6 @@ class ProjectMenuViewModel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectMenuScreen(
     projectId: Long,
@@ -57,6 +56,7 @@ fun ProjectMenuScreen(
     val viewModel: ProjectMenuViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
                 return ProjectMenuViewModel(projectId, projectDao) as T
             }
         }
@@ -64,13 +64,29 @@ fun ProjectMenuScreen(
     
     val projectName by viewModel.projectName.collectAsState()
 
+    ProjectMenuContent(
+        projectName = projectName,
+        projectId = projectId,
+        onBackClick = { navController.popBackStack() },
+        onToolClick = { route -> navController.navigate(route) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProjectMenuContent(
+    projectName: String,
+    projectId: Long,
+    onBackClick: () -> Unit,
+    onToolClick: (String) -> Unit
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBackClick) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack, 
                             contentDescription = "Wstecz"
@@ -101,14 +117,14 @@ fun ProjectMenuScreen(
             
             Spacer(modifier = Modifier.height(SpaceM))
 
-            // TOOLS GRID
-            ToolGrid(projectId = projectId, navController = navController)
+            // TOOLS LIST
+            ToolList(projectId = projectId, onToolClick = onToolClick)
         }
     }
 }
 
 @Composable
-fun ToolGrid(projectId: Long, navController: NavController) {
+fun ToolList(projectId: Long, onToolClick: (String) -> Unit) {
     val tools = listOf(
         ToolItem("Baza Punktów i Szkic", Icons.Default.Map, "points/$projectId"),
         ToolItem("Azymut i Odległość", Icons.Default.Explore, "azimuth/$projectId"),
@@ -120,41 +136,44 @@ fun ToolGrid(projectId: Long, navController: NavController) {
         ToolItem("Pole powierzchni", Icons.Default.SquareFoot, "area/$projectId"),
         ToolItem("Punkt na prostej", Icons.Default.LineAxis, "point_on_line/$projectId"),
         ToolItem("Wcięcie wstecz", Icons.Default.LocationSearching, "resection/$projectId"),
-        ToolItem("Historia obliczeń", Icons.Default.History, "history/$projectId")
+        ToolItem("Historia obliczeń", Icons.Default.History, "history/$projectId"),
+        ToolItem("Ustawienia Projektu", Icons.Default.Settings, "settings/$projectId")
     )
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(1),
-        horizontalArrangement = Arrangement.spacedBy(SpaceS),
+    LazyColumn(
         verticalArrangement = Arrangement.spacedBy(SpaceS),
         contentPadding = PaddingValues(bottom = SpaceXL)
     ) {
         itemsIndexed(tools) { index, tool ->
-            val itemHeight = 120.dp
+            val isSystemItem = tool.icon == Icons.Default.Settings || tool.icon == Icons.Default.History
             
             GeodeticCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(itemHeight),
-                onClick = { navController.navigate(tool.route) }
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onToolClick(tool.route) }
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(SpaceM),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = tool.icon,
                         contentDescription = null,
-                        modifier = Modifier.size(SpaceXL),
-                        tint = if (index == 0) GeodeticOrange else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        modifier = Modifier.size(24.dp),
+                        tint = if (index == 0) GeodeticOrange 
+                               else if (isSystemItem) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                               else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
+                    
+                    Spacer(modifier = Modifier.width(SpaceM))
                     
                     Text(
                         text = tool.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 22.sp
+                        color = if (isSystemItem) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f) 
+                                else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (isSystemItem) FontWeight.Normal else FontWeight.Bold
                     )
                 }
             }
@@ -167,3 +186,16 @@ data class ToolItem(
     val icon: ImageVector,
     val route: String
 )
+
+@Preview(showBackground = true)
+@Composable
+fun ProjectMenuContentPreview() {
+    GK2Theme {
+        ProjectMenuContent(
+            projectName = "PROJEKT TESTOWY",
+            projectId = 1L,
+            onBackClick = {},
+            onToolClick = {}
+        )
+    }
+}

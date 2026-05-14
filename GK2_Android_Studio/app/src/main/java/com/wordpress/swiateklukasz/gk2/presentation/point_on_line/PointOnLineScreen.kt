@@ -24,18 +24,13 @@ import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import androidx.compose.ui.platform.LocalContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PointOnLineScreen(
     projectId: Long,
     navController: NavController,
-    pointDao: PointDao
+    pointDao: PointDao,
+    viewModel: PointOnLineViewModel
 ) {
-    val context = LocalContext.current
-    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
-    val viewModel: PointOnLineViewModel = viewModel(
-        factory = PointOnLineViewModel.Factory(projectId, pointDao, historyDao)
-    )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }
 
@@ -48,10 +43,34 @@ fun PointOnLineScreen(
         )
     }
 
-    CalculationScreenLayout(
-        title = "Punkt na prostej",
+    PointOnLineContent(
+        uiState = uiState,
         onBackClick = { navController.popBackStack() },
         onAddPointClick = { showAddPointDialog = true },
+        onPointASelected = viewModel::onPointASelected,
+        onPointBSelected = viewModel::onPointBSelected,
+        onDistanceChanged = viewModel::onDistanceChanged,
+        onNewPointNameChanged = viewModel::onNewPointNameChanged,
+        onCalculateAndSave = viewModel::calculateAndSave
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PointOnLineContent(
+    uiState: PointOnLineUiState,
+    onBackClick: () -> Unit,
+    onAddPointClick: () -> Unit,
+    onPointASelected: (com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint) -> Unit,
+    onPointBSelected: (com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint) -> Unit,
+    onDistanceChanged: (String) -> Unit,
+    onNewPointNameChanged: (String) -> Unit,
+    onCalculateAndSave: () -> Unit
+) {
+    CalculationScreenLayout(
+        title = "Punkt na prostej",
+        onBackClick = onBackClick,
+        onAddPointClick = onAddPointClick,
         visualization = uiState.visualization,
         formContent = {
             CalculationFormSection(title = "Dane wejściowe") {
@@ -59,21 +78,21 @@ fun PointOnLineScreen(
                     label = "Punkt A (początek)",
                     points = uiState.points,
                     selectedPoint = uiState.selectedPointA,
-                    onPointSelected = { viewModel.onPointASelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointASelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticPointDropdown(
                     label = "Punkt B (kierunek)",
                     points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
                     selectedPoint = uiState.selectedPointB,
-                    onPointSelected = { viewModel.onPointBSelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointBSelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticInput(
                     value = uiState.distance,
-                    onValueChange = { viewModel.onDistanceChanged(it) },
+                    onValueChange = onDistanceChanged,
                     label = "Odległość od A [m]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     placeholder = "0.000"
@@ -81,7 +100,7 @@ fun PointOnLineScreen(
 
                 GeodeticInput(
                     value = uiState.newPointName,
-                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    onValueChange = onNewPointNameChanged,
                     label = "Nazwa nowego punktu",
                     placeholder = "P1"
                 )
@@ -98,7 +117,7 @@ fun PointOnLineScreen(
 
                 GeodeticButton(
                     text = "OBLICZ I ZAPISZ",
-                    onClick = { viewModel.calculateAndSave() },
+                    onClick = onCalculateAndSave,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -106,12 +125,43 @@ fun PointOnLineScreen(
         resultContent = uiState.resultPoint?.let { result ->
             {
                 CalculationResultSection(title = "Wynik: ${result.name.uppercase()}") {
-                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
-                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(
+                        label = "Współrzędna X [N]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.x, uiState.precision),
+                        isHighlighted = true
+                    )
+                    ResultRow(
+                        label = "Współrzędna Y [E]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.y, uiState.precision)
+                    )
                     ResultRow(label = "Numer punktu", value = result.name.uppercase())
                 }
             }
         }
     )
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun PointOnLinePreview() {
+    com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme {
+        PointOnLineContent(
+            uiState = PointOnLineUiState(
+                points = listOf(
+                    com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                    com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint(150.0, 250.0, 0.0, "2", "P2")
+                ),
+                selectedPointA = com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                distance = "10.0"
+            ),
+            onBackClick = {},
+            onAddPointClick = {},
+            onPointASelected = {},
+            onPointBSelected = {},
+            onDistanceChanged = {},
+            onNewPointNameChanged = {},
+            onCalculateAndSave = {}
+        )
+    }
 }
 

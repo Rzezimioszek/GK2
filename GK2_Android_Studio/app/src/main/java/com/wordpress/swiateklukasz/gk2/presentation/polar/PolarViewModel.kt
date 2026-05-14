@@ -6,17 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -39,6 +37,8 @@ data class PolarUiState(
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null,
+    val angleUnit: AngleUnit = AngleUnit.GRAD,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
@@ -48,6 +48,7 @@ data class PolarUiState(
 class PolarViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -55,10 +56,11 @@ class PolarViewModel(
     val uiState: StateFlow<PolarUiState> = _uiState.asStateFlow()
 
     init {
-        loadPoints()
+        observeData()
     }
 
-    private fun loadPoints() {
+    private fun observeData() {
+        // Obserwuj punkty
         pointDao.getAllPoints()
             .onEach { entities ->
                 val projectPoints = entities
@@ -75,6 +77,17 @@ class PolarViewModel(
                         selectedPoint = newPoint ?: currentState.selectedPoint
                     )
                 }
+            }
+            .launchIn(viewModelScope)
+
+        // Obserwuj ustawienia projektu
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(
+                    angleUnit = AngleUnit.valueOf(project.angleUnit),
+                    precision = project.precision
+                ) }
             }
             .launchIn(viewModelScope)
     }
@@ -123,30 +136,34 @@ class PolarViewModel(
 
         try {
             val distance = distStr.toDoubleOrNull() ?: throw NumberFormatException()
-            
-            val finalAzimuthGrads = when (state.mode) {
-                PolarMode.CLASSIC -> {
-                    state.azimuth.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
+            val inputAngleValue = when (state.mode) {
+                PolarMode.CLASSIC -> state.azimuth.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
+                PolarMode.WITH_REFERENCE -> state.angle.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
+            }
+
+            val finalAzimuth = if (state.mode == PolarMode.CLASSIC) {
+                inputAngleValue
+            } else {
+                val refPoint = state.referencePoint ?: throw IllegalStateException("Wybierz punkt nawiązania")
+                val baseAzimuth = GeodesyMath.azimuth(startPoint, refPoint, state.angleUnit)
+                
+                var combined = baseAzimuth + inputAngleValue
+                val limit = when(state.angleUnit) {
+                    AngleUnit.GRAD -> 400.0
+                    AngleUnit.DEG -> 360.0
+                    AngleUnit.RAD -> 2 * Math.PI
                 }
-                PolarMode.WITH_REFERENCE -> {
-                    val refPoint = state.referencePoint ?: throw IllegalStateException("Wybierz punkt nawiązania")
-                    val inputAngle = state.angle.replace(',', '.').toDoubleOrNull() ?: throw NumberFormatException()
-                    
-                    val baseAzimuthGrads = GeodesyMath.azimuthGrads(startPoint, refPoint)
-                    var combined = baseAzimuthGrads + inputAngle
-                    
-                    // Normalizacja do 400g
-                    while (combined >= 400.0) combined -= 400.0
-                    while (combined < 0.0) combined += 400.0
-                    combined
-                }
+                while (combined >= limit) combined -= limit
+                while (combined < 0.0) combined += limit
+                combined
             }
 
             viewModelScope.launch {
                 val resultGeoPoint = GeodesyMath.calculatePolarPoint(
                     startPoint = startPoint,
                     distance = distance,
-                    azimuthGrads = finalAzimuthGrads,
+                    angle = finalAzimuth,
+                    unit = state.angleUnit,
                     newPointId = UUID.randomUUID().toString()
                 ).copy(name = name)
 
@@ -154,16 +171,17 @@ class PolarViewModel(
                 pointDao.upsert(entity)
 
                 // Zapisz historię
+                val unitSuffix = state.angleUnit.label
                 val inputData = when (state.mode) {
-                    PolarMode.CLASSIC -> "A=${startPoint.name}, Az=${state.azimuth}g, d=${state.distance}m"
-                    PolarMode.WITH_REFERENCE -> "A=${startPoint.name}, R=${state.referencePoint?.name}, K=${state.angle}g, d=${state.distance}m"
+                    PolarMode.CLASSIC -> "A=${startPoint.name}, Az=${state.azimuth}$unitSuffix, d=${state.distance}m"
+                    PolarMode.WITH_REFERENCE -> "A=${startPoint.name}, R=${state.referencePoint?.name}, K=${state.angle}$unitSuffix, d=${state.distance}m"
                 }
                 historyDao.insert(
                     CalculationHistoryEntity(
                         projectId = projectId,
                         calculationType = "METODA BIEGUNOWA",
                         inputData = inputData,
-                        resultSummary = "${resultGeoPoint.name}: X=${String.format("%.2f", resultGeoPoint.x)}, Y=${String.format("%.2f", resultGeoPoint.y)}"
+                        resultSummary = "${resultGeoPoint.name}: X=${PrecisionFormatter.format(resultGeoPoint.x, state.precision)}, Y=${PrecisionFormatter.format(resultGeoPoint.y, state.precision)}"
                     )
                 )
 
@@ -195,12 +213,13 @@ class PolarViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PolarViewModel::class.java)) {
-                return PolarViewModel(projectId, pointDao, historyDao) as T
+                return PolarViewModel(projectId, pointDao, projectDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

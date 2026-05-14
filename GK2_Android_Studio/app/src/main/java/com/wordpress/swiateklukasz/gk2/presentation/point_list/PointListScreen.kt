@@ -1,69 +1,54 @@
 package com.wordpress.swiateklukasz.gk2.presentation.point_list
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Schema
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.ContentCopy
-import com.wordpress.swiateklukasz.gk2.presentation.map.MapViewContainer
-import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
+import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticElevation
+import com.wordpress.swiateklukasz.gk2.presentation.map.MapViewContainer
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import kotlinx.coroutines.launch
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PointListScreen(
     projectId: Long,
     navController: NavController,
-    pointDao: PointDao
+    pointDao: PointDao,
+    projectDao: ProjectDao
 ) {
     val context = LocalContext.current
     val fileImportService = remember { FileImportService(pointDao) }
     val viewModel: PointListViewModel = viewModel(
-        factory = PointListViewModel.Factory(projectId, pointDao, fileImportService)
+        factory = PointListViewModel.Factory(projectId, pointDao, projectDao, fileImportService)
     )
     val uiState by viewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
@@ -96,6 +81,36 @@ fun PointListScreen(
         }
     }
 
+    PointListContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onBackClick = { navController.popBackStack() },
+        onToggleViewMode = { viewModel.toggleViewMode() },
+        onImportClick = { importLauncher.launch("*/*") },
+        onExportClick = { exportLauncher.launch("export_${projectId}.txt") },
+        onCopyClick = {
+            val text = viewModel.getSelectedPointsFormatted()
+            clipboardManager.setText(AnnotatedString(text))
+            scope.launch { snackbarHostState.showSnackbar("SKOPIOWANO DO SCHOWKA") }
+        },
+        onPointClick = { viewModel.toggleSelection(it) },
+        onClearSelection = { viewModel.clearSelection() }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PointListContent(
+    uiState: PointListUiState,
+    snackbarHostState: SnackbarHostState,
+    onBackClick: () -> Unit,
+    onToggleViewMode: () -> Unit,
+    onImportClick: () -> Unit,
+    onExportClick: () -> Unit,
+    onCopyClick: () -> Unit,
+    onPointClick: (String) -> Unit,
+    onClearSelection: () -> Unit
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -106,32 +121,26 @@ fun PointListScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wstecz")
                     }
                 },
                 actions = {
-                    IconButton(onClick = { viewModel.toggleViewMode() }) {
+                    IconButton(onClick = onToggleViewMode) {
                         Icon(
                             imageVector = if (uiState.isMapView) Icons.Default.Schema else Icons.Default.Map,
                             contentDescription = "Przełącz widok",
                             tint = GeodeticOrange
                         )
                     }
-                    IconButton(onClick = { importLauncher.launch("*/*") }) {
+                    IconButton(onClick = onImportClick) {
                         Icon(Icons.Default.FileUpload, contentDescription = "Importuj", tint = GeodeticOrange)
                     }
-                    IconButton(onClick = { exportLauncher.launch("export_${projectId}.txt") }) {
+                    IconButton(onClick = onExportClick) {
                         Icon(Icons.Default.FileDownload, contentDescription = "Eksportuj", tint = GeodeticOrange)
                     }
                     if (uiState.selectedPointIds.isNotEmpty()) {
-                        IconButton(onClick = {
-                            val text = viewModel.getSelectedPointsFormatted()
-                            clipboardManager.setText(AnnotatedString(text))
-                            scope.launch {
-                                snackbarHostState.showSnackbar("SKOPIOWANO DO SCHOWKA")
-                            }
-                        }) {
+                        IconButton(onClick = onCopyClick) {
                             Icon(Icons.Outlined.ContentCopy, contentDescription = "Kopiuj", tint = GeodeticOrange)
                         }
                     }
@@ -144,7 +153,6 @@ fun PointListScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // GÓRA - Szkic projektu / Mapa
             GeodeticCard(
                 elevation = GeodeticElevation.High,
                 modifier = Modifier
@@ -170,7 +178,6 @@ fun PointListScreen(
                 }
             }
 
-            // DÓŁ - Tabela punktów
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -184,7 +191,7 @@ fun PointListScreen(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
                 if (uiState.selectedPointIds.isNotEmpty()) {
-                    TextButton(onClick = { viewModel.clearSelection() }) {
+                    TextButton(onClick = onClearSelection) {
                         Text(
                             "WYCZYŚĆ (${uiState.selectedPointIds.size})",
                             style = MaterialTheme.typography.labelSmall,
@@ -203,12 +210,12 @@ fun PointListScreen(
                 contentPadding = PaddingValues(bottom = 80.dp),
                 verticalArrangement = Arrangement.spacedBy(SpaceXS)
             ) {
-                itemsIndexed(uiState.points) { index, point ->
+                itemsIndexed(uiState.points) { _, point ->
                     val isSelected = uiState.selectedPointIds.contains(point.id)
                     
                     GeodeticCard(
                         elevation = if (isSelected) GeodeticElevation.High else GeodeticElevation.Low,
-                        onClick = { viewModel.toggleSelection(point.id) },
+                        onClick = { onPointClick(point.id) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -225,14 +232,14 @@ fun PointListScreen(
                                 color = if (isSelected) GeodeticOrange else MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = String.format(Locale.US, "%.3f", point.x),
+                                text = PrecisionFormatter.format(point.x, uiState.precision),
                                 modifier = Modifier.weight(1.2f),
                                 textAlign = TextAlign.End,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                             )
                             Text(
-                                text = String.format(Locale.US, "%.3f", point.y),
+                                text = PrecisionFormatter.format(point.y, uiState.precision),
                                 modifier = Modifier.weight(1.2f),
                                 textAlign = TextAlign.End,
                                 fontSize = 14.sp,
@@ -280,4 +287,26 @@ fun TableHeader() {
     }
 }
 
-
+@Preview(showBackground = true)
+@Composable
+fun PointListPreview() {
+    GK2Theme {
+        PointListContent(
+            uiState = PointListUiState(
+                points = listOf(
+                    GeoPoint(x = 100.0, y = 200.0, id = "1", name = "P1"),
+                    GeoPoint(x = 150.0, y = 250.0, id = "2", name = "P2")
+                ),
+                precision = 3
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onBackClick = {},
+            onToggleViewMode = {},
+            onImportClick = {},
+            onExportClick = {},
+            onCopyClick = {},
+            onPointClick = {},
+            onClearSelection = {}
+        )
+    }
+}

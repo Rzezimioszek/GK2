@@ -23,17 +23,13 @@ import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrthogonalScreen(
     projectId: Long,
     navController: NavController,
-    pointDao: PointDao
+    pointDao: PointDao,
+    viewModel: OrthogonalViewModel
 ) {
-    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
-    val viewModel: OrthogonalViewModel = viewModel(
-        factory = OrthogonalViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
-    )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }
 
@@ -46,10 +42,36 @@ fun OrthogonalScreen(
         )
     }
 
-    CalculationScreenLayout(
-        title = "Domiar Ortogonalny",
+    OrthogonalContent(
+        uiState = uiState,
         onBackClick = { navController.popBackStack() },
         onAddPointClick = { showAddPointDialog = true },
+        onPointASelected = viewModel::onPointASelected,
+        onPointBSelected = viewModel::onPointBSelected,
+        onChainageChanged = viewModel::onChainageChanged,
+        onOffsetChanged = viewModel::onOffsetChanged,
+        onNewPointNameChanged = viewModel::onNewPointNameChanged,
+        onCalculateAndSave = viewModel::calculateAndSave
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OrthogonalContent(
+    uiState: OrthogonalUiState,
+    onBackClick: () -> Unit,
+    onAddPointClick: () -> Unit,
+    onPointASelected: (GeoPoint) -> Unit,
+    onPointBSelected: (GeoPoint) -> Unit,
+    onChainageChanged: (String) -> Unit,
+    onOffsetChanged: (String) -> Unit,
+    onNewPointNameChanged: (String) -> Unit,
+    onCalculateAndSave: () -> Unit
+) {
+    CalculationScreenLayout(
+        title = "Domiar Ortogonalny",
+        onBackClick = onBackClick,
+        onAddPointClick = onAddPointClick,
         visualization = uiState.visualization,
         formContent = {
             CalculationFormSection(title = "Linia osnowy (A -> B)") {
@@ -57,37 +79,37 @@ fun OrthogonalScreen(
                     label = "Punkt A (Początek)",
                     points = uiState.points,
                     selectedPoint = uiState.selectedPointA,
-                    onPointSelected = { viewModel.onPointASelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointASelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticPointDropdown(
                     label = "Punkt B (Kierunek)",
                     points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
                     selectedPoint = uiState.selectedPointB,
-                    onPointSelected = { viewModel.onPointBSelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointBSelected,
+                    onAddPointClicked = onAddPointClick
                 )
             }
 
             CalculationFormSection(title = "Miary") {
                 GeodeticInput(
                     value = uiState.chainage,
-                    onValueChange = { viewModel.onChainageChanged(it) },
+                    onValueChange = onChainageChanged,
                     label = "Bieżąca [m]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
                 GeodeticInput(
                     value = uiState.offset,
-                    onValueChange = { viewModel.onOffsetChanged(it) },
+                    onValueChange = onOffsetChanged,
                     label = "Domiar [m] (+ prawo, - lewo)",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
                 GeodeticInput(
                     value = uiState.newPointName,
-                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    onValueChange = onNewPointNameChanged,
                     label = "Nazwa nowego punktu"
                 )
 
@@ -97,7 +119,7 @@ fun OrthogonalScreen(
 
                 GeodeticButton(
                     text = "OBLICZ I ZAPISZ",
-                    onClick = { viewModel.calculateAndSave() },
+                    onClick = onCalculateAndSave,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -105,13 +127,46 @@ fun OrthogonalScreen(
         resultContent = uiState.resultPoint?.let { result ->
             {
                 CalculationResultSection(title = "Wynik: ${result.name}") {
-                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
-                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(
+                        label = "Współrzędna X [N]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.x, uiState.precision),
+                        isHighlighted = true
+                    )
+                    ResultRow(
+                        label = "Współrzędna Y [E]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.y, uiState.precision)
+                    )
                     ResultRow(label = "Nazwa punktu", value = result.name)
                 }
             }
         }
     )
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun OrthogonalPreview() {
+    com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme {
+        OrthogonalContent(
+            uiState = OrthogonalUiState(
+                points = listOf(
+                    GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                    GeoPoint(150.0, 250.0, 0.0, "2", "P2")
+                ),
+                selectedPointA = GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                chainage = "10.0",
+                offset = "5.0"
+            ),
+            onBackClick = {},
+            onAddPointClick = {},
+            onPointASelected = {},
+            onPointBSelected = {},
+            onChainageChanged = {},
+            onOffsetChanged = {},
+            onNewPointNameChanged = {},
+            onCalculateAndSave = {}
+        )
+    }
 }
 
 // Usuwamy stary OrthogonalPointDropdown

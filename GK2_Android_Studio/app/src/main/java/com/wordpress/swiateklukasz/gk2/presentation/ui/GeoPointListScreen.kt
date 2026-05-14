@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.GeoPointViewModel
@@ -30,9 +31,30 @@ fun GeoPointListScreen(
     val geoPoints by viewModel.geoPoints.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedPointIds.collectAsStateWithLifecycle()
     val distanceResult by viewModel.distanceResult.collectAsStateWithLifecycle()
-    var showDialog by remember { mutableStateOf(false) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
+    GeoPointListContent(
+        geoPoints = geoPoints,
+        selectedIds = selectedIds,
+        distanceResult = distanceResult,
+        onToggleSelection = viewModel::toggleSelection,
+        onDeletePoint = viewModel::deletePoint,
+        onAddPoint = viewModel::addPoint,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun GeoPointListContent(
+    geoPoints: List<GeoPoint>,
+    selectedIds: Set<String>,
+    distanceResult: com.wordpress.swiateklukasz.gk2.presentation.viewmodel.DistanceResult?,
+    onToggleSelection: (String) -> Unit,
+    onDeletePoint: (String) -> Unit,
+    onAddPoint: (GeoPoint) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+) {
+    var showDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(distanceResult) {
         distanceResult?.let { result ->
@@ -71,8 +93,8 @@ fun GeoPointListScreen(
                 GeoPointCard(
                     point = point,
                     isSelected = point.id in selectedIds,
-                    onSelect = { viewModel.toggleSelection(point.id) },
-                    onDelete = { viewModel.deletePoint(point.id) }
+                    onSelect = { onToggleSelection(point.id) },
+                    onDelete = { onDeletePoint(point.id) }
                 )
             }
         }
@@ -81,12 +103,13 @@ fun GeoPointListScreen(
             AddPointDialog(
                 onDismiss = { showDialog = false },
                 onConfirm = { name, x, y ->
-                    viewModel.addPoint(
+                    onAddPoint(
                         GeoPoint(
                             id = UUID.randomUUID().toString(),
                             name = name,
                             x = x.toDoubleOrNull() ?: 0.0,
-                            y = y.toDoubleOrNull() ?: 0.0
+                            y = y.toDoubleOrNull() ?: 0.0,
+                            z = 0.0
                         )
                     )
                     showDialog = false
@@ -180,4 +203,22 @@ fun AddPointDialog(
             }
         }
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun GeoPointListPreview() {
+    GK2Theme {
+        GeoPointListContent(
+            geoPoints = listOf(
+                GeoPoint(100.0, 200.0, 0.0, "1", "PUNKT 1"),
+                GeoPoint(150.0, 250.0, 0.0, "2", "PUNKT 2")
+            ),
+            selectedIds = setOf("1"),
+            distanceResult = null,
+            onToggleSelection = {},
+            onDeletePoint = {},
+            onAddPoint = {}
+        )
+    }
 }

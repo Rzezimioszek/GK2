@@ -13,8 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
@@ -23,7 +23,6 @@ import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     viewModel: HistoryViewModel,
@@ -31,6 +30,20 @@ fun HistoryScreen(
 ) {
     val historyItems by viewModel.historyItems.collectAsState()
 
+    HistoryContent(
+        historyItems = historyItems,
+        onBack = onBack,
+        onClearHistory = { viewModel.clearHistory() }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HistoryContent(
+    historyItems: List<CalculationHistoryEntity>,
+    onBack: () -> Unit,
+    onClearHistory: () -> Unit
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -46,7 +59,7 @@ fun HistoryScreen(
                 },
                 actions = {
                     if (historyItems.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.clearHistory() }) {
+                        IconButton(onClick = onClearHistory) {
                             Icon(
                                 Icons.Default.Delete,
                                 contentDescription = "Wyczyść",
@@ -138,5 +151,34 @@ fun HistoryItemCard(item: CalculationHistoryEntity) {
                 fontWeight = FontWeight.Medium
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HistoryPreview() {
+    GK2Theme {
+        HistoryContent(
+            historyItems = listOf(
+                CalculationHistoryEntity(
+                    id = 1,
+                    projectId = 1,
+                    calculationType = "AZYMUT",
+                    inputData = "P1(0,0), P2(100,100)",
+                    resultSummary = "A=50.0000g, D=141.42m",
+                    timestamp = System.currentTimeMillis()
+                ),
+                CalculationHistoryEntity(
+                    id = 2,
+                    projectId = 1,
+                    calculationType = "DOMIAR",
+                    inputData = "LINIA 1-2, P3(10,20)",
+                    resultSummary = "B=10.00m, O=5.00m",
+                    timestamp = System.currentTimeMillis()
+                )
+            ),
+            onBack = {},
+            onClearHistory = {}
+        )
     }
 }

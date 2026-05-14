@@ -7,9 +7,12 @@ import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.data.local.PointEntity
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -24,12 +27,15 @@ data class AngularIntersectionUiState(
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null,
     val isSuccess: Boolean = false,
+    val angleUnit: AngleUnit = AngleUnit.GRAD,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
 class AngularIntersectionViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -37,10 +43,24 @@ class AngularIntersectionViewModel(
     val uiState: StateFlow<AngularIntersectionUiState> = _uiState.asStateFlow()
 
     init {
+        observeData()
+    }
+
+    private fun observeData() {
         pointDao.getPointsForProject(projectId)
             .map { entities -> entities.map { it.toDomain() } }
             .onEach { points ->
                 _uiState.update { it.copy(points = points) }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(
+                    angleUnit = AngleUnit.valueOf(project.angleUnit),
+                    precision = project.precision
+                ) }
             }
             .launchIn(viewModelScope)
     }
@@ -83,10 +103,10 @@ class AngularIntersectionViewModel(
             return
         }
 
-        val result = GeodesyMath.calculateAngularIntersection(a, b, alphaVal, betaVal)
+        val result = GeodesyMath.calculateAngularIntersection(a, b, alphaVal, betaVal, state.angleUnit)
 
         if (result == null) {
-            _uiState.update { it.copy(errorMessage = "Błąd obliczeń (prawdopodobnie suma kątów = 200g)") }
+            _uiState.update { it.copy(errorMessage = "Błąd obliczeń (prawdopodobnie suma kątów = 200g/180°)") }
         } else {
             viewModelScope.launch {
                 val entity = PointEntity(
@@ -101,12 +121,13 @@ class AngularIntersectionViewModel(
                 val finalResultPoint = result.copy(name = name)
                 
                 // History logging
+                val unitSuffix = state.angleUnit.label
                 historyDao.insert(
                     CalculationHistoryEntity(
                         projectId = projectId,
                         calculationType = "Wcięcie kątowe",
-                        inputData = "A=${a.name}, B=${b.name}, \u03B1=${state.alpha}g, \u03B2=${state.beta}g",
-                        resultSummary = "P=$name (X=${String.format("%.3f", result.x)}, Y=${String.format("%.3f", result.y)})",
+                        inputData = "A=${a.name}, B=${b.name}, \u03B1=${state.alpha}$unitSuffix, \u03B2=${state.beta}$unitSuffix",
+                        resultSummary = "P=$name (X=${PrecisionFormatter.format(result.x, state.precision)}, Y=${PrecisionFormatter.format(result.y, state.precision)})",
                         timestamp = System.currentTimeMillis()
                     )
                 )
@@ -132,11 +153,12 @@ class AngularIntersectionViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AngularIntersectionViewModel(projectId, pointDao, historyDao) as T
+            return AngularIntersectionViewModel(projectId, pointDao, projectDao, historyDao) as T
         }
     }
 }

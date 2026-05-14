@@ -6,10 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.repository.CoordinateTransformService
 import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -23,6 +25,7 @@ data class PointListUiState(
     val wgsPoints: List<GeoPoint> = emptyList(),
     val selectedPointIds: Set<String> = emptySet(),
     val isMapView: Boolean = false,
+    val precision: Int = 3,
     val minX: Double = 0.0,
     val maxX: Double = 0.0,
     val minY: Double = 0.0,
@@ -37,6 +40,7 @@ data class PointListUiState(
 class PointListViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val fileImportService: FileImportService
 ) : ViewModel() {
 
@@ -50,43 +54,33 @@ class PointListViewModel(
 
     @OptIn(FlowPreview::class)
     private fun observePoints() {
-        pointDao.getPointsForProject(projectId)
-            .distinctUntilChanged()
-            .debounce(300L)
-            .onEach { entities ->
-                val rawPoints = entities.map { it.toDomain() }
-                // Mapa potrzebuje WGS84, Szkic potrzebuje PL2000
-                val mapPoints = transformService.transformPointsToWgs84(rawPoints)
-                
-                val minX: Double
-                val maxX: Double
-                val minY: Double
-                val maxY: Double
+        // Obserwuj zarówno punkty jak i projekt dla precyzji
+        combine(
+            pointDao.getPointsForProject(projectId).distinctUntilChanged(),
+            projectDao.observeProjectById(projectId).filterNotNull().distinctUntilChanged()
+        ) { entities, project ->
+            val rawPoints = entities.map { it.toDomain() }
+            val mapPoints = transformService.transformPointsToWgs84(rawPoints)
+            
+            val minX = if (rawPoints.isEmpty()) 0.0 else rawPoints.minOf { it.x }
+            val maxX = if (rawPoints.isEmpty()) 0.0 else rawPoints.maxOf { it.x }
+            val minY = if (rawPoints.isEmpty()) 0.0 else rawPoints.minOf { it.y }
+            val maxY = if (rawPoints.isEmpty()) 0.0 else rawPoints.maxOf { it.y }
 
-                if (rawPoints.isEmpty()) {
-                    minX = 0.0
-                    maxX = 0.0
-                    minY = 0.0
-                    maxY = 0.0
-                } else {
-                    minX = rawPoints.minOf { it.x }
-                    maxX = rawPoints.maxOf { it.x }
-                    minY = rawPoints.minOf { it.y }
-                    maxY = rawPoints.maxOf { it.y }
-                }
-
-                _uiState.update {
-                    it.copy(
-                        points = rawPoints, // Do listy i szkicu (PL2000)
-                        wgsPoints = mapPoints, // Do MapLibre
-                        minX = minX,
-                        maxX = maxX,
-                        minY = minY,
-                        maxY = maxY
-                    )
-                }
+            _uiState.update {
+                it.copy(
+                    points = rawPoints,
+                    wgsPoints = mapPoints,
+                    precision = project.precision,
+                    minX = minX,
+                    maxX = maxX,
+                    minY = minY,
+                    maxY = maxY
+                )
             }
-            .launchIn(viewModelScope)
+        }
+        .debounce(300L)
+        .launchIn(viewModelScope)
     }
 
     fun importPoints(uri: Uri, context: Context) {
@@ -149,7 +143,12 @@ class PointListViewModel(
         val sb = StringBuilder()
         sb.append("ID\tX (N)\tY (E)\tZ (H)\n")
         selected.forEach { p ->
-            sb.append(String.format(Locale.US, "%s\t%.3f\t%.3f\t%.3f\n", p.id, p.x, p.y, p.z))
+            sb.append(String.format(Locale.US, "%s\t%s\t%s\t%s\n", 
+                p.id, 
+                PrecisionFormatter.format(p.x, state.precision),
+                PrecisionFormatter.format(p.y, state.precision),
+                PrecisionFormatter.format(p.z, state.precision)
+            ))
         }
         return sb.toString()
     }
@@ -160,12 +159,13 @@ class PointListViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val fileImportService: FileImportService
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PointListViewModel::class.java)) {
-                return PointListViewModel(projectId, pointDao, fileImportService) as T
+                return PointListViewModel(projectId, pointDao, projectDao, fileImportService) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

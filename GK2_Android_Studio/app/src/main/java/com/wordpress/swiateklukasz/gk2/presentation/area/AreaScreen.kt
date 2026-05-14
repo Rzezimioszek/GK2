@@ -1,42 +1,59 @@
 package com.wordpress.swiateklukasz.gk2.presentation.area
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AreaScreen(
     projectId: Long,
     pointDao: PointDao,
+    viewModel: AreaViewModel,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
-    val viewModel: AreaViewModel = viewModel(
-        factory = AreaViewModel.Factory(projectId, pointDao, historyDao)
-    )
     val uiState by viewModel.uiState.collectAsState()
+    
+    AreaContent(
+        uiState = uiState,
+        projectId = projectId,
+        pointDao = pointDao,
+        onBack = onBack,
+        onRemovePoint = { viewModel.removePointFromPolygon(it) },
+        onSaveAndClear = {
+            viewModel.saveToHistory()
+            viewModel.clearPolygon()
+        },
+        onPointSelected = { viewModel.addPointToPolygon(it) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AreaContent(
+    uiState: AreaUiState,
+    projectId: Long,
+    pointDao: PointDao,
+    onBack: () -> Unit,
+    onRemovePoint: (Int) -> Unit,
+    onSaveAndClear: () -> Unit,
+    onPointSelected: (GeoPoint) -> Unit
+) {
     var showPointDialog by remember { mutableStateOf(false) }
 
     CalculationScreenLayout(
@@ -52,10 +69,15 @@ fun AreaScreen(
                     ) {
                         ListItem(
                             headlineContent = { Text(point.name, fontWeight = FontWeight.Bold) },
-                            supportingContent = { Text("X: ${point.x}, Y: ${point.y}", style = MaterialTheme.typography.bodySmall) },
+                            supportingContent = { 
+                                Text(
+                                    "X: ${PrecisionFormatter.format(point.x, uiState.precision)}, Y: ${PrecisionFormatter.format(point.y, uiState.precision)}", 
+                                    style = MaterialTheme.typography.bodySmall
+                                ) 
+                            },
                             trailingContent = {
-                                IconButton(onClick = { viewModel.removePointFromPolygon(index) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Usuń", tint = MaterialTheme.colorScheme.error)
+                                IconButton(onClick = { onRemovePoint(index) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Usuż", tint = MaterialTheme.colorScheme.error)
                                 }
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -71,10 +93,7 @@ fun AreaScreen(
 
                 GeodeticButton(
                     text = "ZAPISZ I WYCZYŚĆ",
-                    onClick = {
-                        viewModel.saveToHistory()
-                        viewModel.clearPolygon()
-                    },
+                    onClick = onSaveAndClear,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -83,12 +102,12 @@ fun AreaScreen(
             CalculationResultSection(title = "Obliczona powierzchnia") {
                 ResultRow(
                     label = "Powierzchnia [m²]",
-                    value = "%.2f".format(uiState.areaM2),
+                    value = PrecisionFormatter.format(uiState.areaM2, uiState.precision),
                     isHighlighted = true
                 )
                 ResultRow(
                     label = "Hektary [ha]",
-                    value = "%.4f".format(uiState.areaHa)
+                    value = PrecisionFormatter.format(uiState.areaHa, 4)
                 )
                 ResultRow(
                     label = "Liczba punktów",
@@ -104,7 +123,7 @@ fun AreaScreen(
             pointDao = pointDao,
             points = uiState.availablePoints,
             onPointSelected = {
-                viewModel.addPointToPolygon(it)
+                onPointSelected(it)
                 showPointDialog = false
             },
             onDismiss = { showPointDialog = false }
@@ -168,4 +187,41 @@ fun PointSelectionDialog(
             }
         }
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AreaPreview() {
+    GK2Theme {
+        // Mock dependencies for preview
+        val mockPointDao = object : PointDao {
+            override suspend fun upsert(point: com.wordpress.swiateklukasz.gk2.data.local.PointEntity): Long = 0
+            override suspend fun insertPoints(points: List<com.wordpress.swiateklukasz.gk2.data.local.PointEntity>) {}
+            override suspend fun delete(point: com.wordpress.swiateklukasz.gk2.data.local.PointEntity): Int = 0
+            override fun getPointsForProject(projectId: Long): kotlinx.coroutines.flow.Flow<List<com.wordpress.swiateklukasz.gk2.data.local.PointEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun getPointById(id: String): com.wordpress.swiateklukasz.gk2.data.local.PointEntity? = null
+            override fun getAllPoints(): kotlinx.coroutines.flow.Flow<List<com.wordpress.swiateklukasz.gk2.data.local.PointEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override suspend fun getPointsForProjectOnce(projectId: Long): List<com.wordpress.swiateklukasz.gk2.data.local.PointEntity> = emptyList()
+            override fun getPointsCountForProject(projectId: Long): kotlinx.coroutines.flow.Flow<Int> = kotlinx.coroutines.flow.flowOf(0)
+        }
+
+        AreaContent(
+            uiState = AreaUiState(
+                polygonPoints = listOf(
+                    GeoPoint(100.0, 100.0, 0.0, "1", "P1"),
+                    GeoPoint(200.0, 100.0, 0.0, "2", "P2"),
+                    GeoPoint(200.0, 200.0, 0.0, "3", "P3"),
+                    GeoPoint(100.0, 200.0, 0.0, "4", "P4")
+                ),
+                areaM2 = 10000.0,
+                areaHa = 1.0
+            ),
+            projectId = 1L,
+            pointDao = mockPointDao,
+            onBack = {},
+            onRemovePoint = {},
+            onSaveAndClear = {},
+            onPointSelected = {}
+        )
+    }
 }

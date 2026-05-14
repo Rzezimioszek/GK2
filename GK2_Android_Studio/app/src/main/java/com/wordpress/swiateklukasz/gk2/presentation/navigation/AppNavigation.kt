@@ -17,19 +17,27 @@ import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthScreen
 import com.wordpress.swiateklukasz.gk2.presentation.azimuth.AzimuthViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.angle.AngleScreen
 import com.wordpress.swiateklukasz.gk2.presentation.angular_intersection.AngularIntersectionScreen
+import com.wordpress.swiateklukasz.gk2.presentation.angular_intersection.AngularIntersectionViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.area.AreaScreen
 import com.wordpress.swiateklukasz.gk2.presentation.area.AreaViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.dashboard.ProjectListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.ProjectViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionScreen
+import com.wordpress.swiateklukasz.gk2.presentation.linear_intersection.LinearIntersectionViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalScreen
+import com.wordpress.swiateklukasz.gk2.presentation.orthogonal.OrthogonalViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.point_list.PointListScreen
 import com.wordpress.swiateklukasz.gk2.presentation.point_on_line.PointOnLineScreen
+import com.wordpress.swiateklukasz.gk2.presentation.point_on_line.PointOnLineViewModel
+import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
 import com.wordpress.swiateklukasz.gk2.presentation.resection.ResectionScreen
+import com.wordpress.swiateklukasz.gk2.presentation.resection.ResectionViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarScreen
+import com.wordpress.swiateklukasz.gk2.presentation.polar.PolarViewModel
 import com.wordpress.swiateklukasz.gk2.presentation.history.HistoryScreen
 import com.wordpress.swiateklukasz.gk2.presentation.history.HistoryViewModel
-import com.wordpress.swiateklukasz.gk2.presentation.project_menu.ProjectMenuScreen
+import com.wordpress.swiateklukasz.gk2.presentation.project_settings.ProjectSettingsScreen
+import com.wordpress.swiateklukasz.gk2.presentation.project_settings.ProjectSettingsViewModel
 import com.wordpress.swiateklukasz.gk2.data.local.AppDatabase
 
 /**
@@ -85,6 +93,10 @@ sealed class Screen(val route: String) {
     object History : Screen("history/{projectId}") {
         fun createRoute(projectId: Long) = "history/$projectId"
     }
+
+    object Settings : Screen("settings/{projectId}") {
+        fun createRoute(projectId: Long) = "settings/$projectId"
+    }
 }
 
 /**
@@ -135,7 +147,7 @@ fun AppNavigation(
             )
         }
 
-        // Ekran obliczeń azymutu
+        // Ekran azymutu i odległości
         composable(
             route = Screen.Azimuth.route,
             arguments = listOf(
@@ -145,9 +157,13 @@ fun AppNavigation(
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
             val database = AppDatabase.getDatabase(navController.context)
             val viewModel: AzimuthViewModel = viewModel(
-                factory = AzimuthViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
+                factory = AzimuthViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
             )
-            
             AzimuthScreen(
                 projectId = projectId,
                 pointDao = pointDao,
@@ -163,10 +179,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: PolarViewModel = viewModel(
+                factory = PolarViewModel.Factory(
+                    projectId, 
+                    pointDao, 
+                    projectDao, 
+                    database.calculationHistoryDao()
+                )
+            )
             PolarScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                projectDao = projectDao
             )
         }
 
@@ -178,10 +204,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: OrthogonalViewModel = viewModel(
+                factory = OrthogonalViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             OrthogonalScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                viewModel = viewModel
             )
         }
 
@@ -193,10 +229,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: LinearIntersectionViewModel = viewModel(
+                factory = LinearIntersectionViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             LinearIntersectionScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                viewModel = viewModel
             )
         }
 
@@ -211,7 +257,8 @@ fun AppNavigation(
             PointListScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                projectDao = projectDao
             )
         }
 
@@ -226,7 +273,8 @@ fun AppNavigation(
             AngleScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                projectDao = projectDao
             )
         }
 
@@ -238,10 +286,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: AngularIntersectionViewModel = viewModel(
+                factory = AngularIntersectionViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             AngularIntersectionScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                viewModel = viewModel
             )
         }
 
@@ -253,9 +311,19 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: AreaViewModel = viewModel(
+                factory = AreaViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             AreaScreen(
                 projectId = projectId,
                 pointDao = pointDao,
+                viewModel = viewModel,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -268,10 +336,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: PointOnLineViewModel = viewModel(
+                factory = PointOnLineViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             PointOnLineScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                viewModel = viewModel
             )
         }
 
@@ -283,10 +361,20 @@ fun AppNavigation(
             )
         ) { backStackEntry ->
             val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val database = AppDatabase.getDatabase(navController.context)
+            val viewModel: ResectionViewModel = viewModel(
+                factory = ResectionViewModel.Factory(
+                    projectId,
+                    pointDao,
+                    projectDao,
+                    database.calculationHistoryDao()
+                )
+            )
             ResectionScreen(
                 projectId = projectId,
                 navController = navController,
-                pointDao = pointDao
+                pointDao = pointDao,
+                viewModel = viewModel
             )
         }
 
@@ -305,6 +393,24 @@ fun AppNavigation(
             HistoryScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        // Ekran ustawień projektu
+        composable(
+            route = Screen.Settings.route,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { backStackEntry ->
+            val projectId = backStackEntry.arguments?.getLong("projectId") ?: 0L
+            val viewModel: ProjectSettingsViewModel = viewModel(
+                factory = ProjectSettingsViewModel.Factory(projectId, projectDao)
+            )
+            ProjectSettingsScreen(
+                projectId = projectId,
+                navController = navController,
+                projectDao = projectDao
             )
         }
     }

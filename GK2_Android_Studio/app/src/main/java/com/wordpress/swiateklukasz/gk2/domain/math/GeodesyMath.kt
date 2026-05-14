@@ -1,76 +1,46 @@
 package com.wordpress.swiateklukasz.gk2.domain.math
 
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
-import kotlin.math.PI
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.*
 
 /**
  * Obliczenia geodezyjne.
+ * ZAWSZE operuje na radianach wewnętrznie.
+ * Parametry wejściowe/wyjściowe są konwertowane zgodnie z AngleUnit.
  */
 object GeodesyMath {
 
     /**
-     * Oblicza azymut (kąt kierunkowy) między dwoma punktami.
-     * Zgodnie z polską konwencją geodezyjną (np. układ 2000, EPSG:2180):
-     * - Oś X skierowana jest na Północ (North).
-     * - Oś Y skierowana jest na Wschód (East).
-     *
-     * Azymut liczony jest od kierunku północnego (oś X) w prawo (zgodnie z ruchem wskazówek zegara).
-     *
-     * @param from Punkt początkowy.
-     * @param to Punkt końcowy.
-     * @return Azymut w radianach w zakresie [0, 2π).
+     * Oblicza azymut w radianach.
      */
-    fun azimuth(from: GeoPoint, to: GeoPoint): Double {
-        val dX = to.x - from.x // Różnica współrzędnych północnych
-        val dY = to.y - from.y // Różnica współrzędnych wschodnich
-
-        // atan2(y, x) zwraca kąt w radianach w przedziale (-π, π].
-        // W naszej konwencji (X=N, Y=E) atan2(dY, dX) daje kąt od osi X (N) w stronę osi Y (E).
+    fun azimuthRad(from: GeoPoint, to: GeoPoint): Double {
+        val dX = to.x - from.x
+        val dY = to.y - from.y
         var angle = atan2(dY, dX)
-
-        // Normalizacja do zakresu [0, 2π)
-        if (angle < 0) {
-            angle += 2 * PI
-        }
-
+        if (angle < 0) angle += 2 * PI
         return angle
     }
 
     /**
-     * Oblicza azymut w gradach [0, 400).
+     * Oblicza azymut w określonej jednostce.
      */
-    fun azimuthGrads(from: GeoPoint, to: GeoPoint): Double {
-        val rad = azimuth(from, to)
-        return rad * 200.0 / PI
+    fun azimuth(from: GeoPoint, to: GeoPoint, unit: AngleUnit): Double {
+        return AngleConverter.fromRadians(azimuthRad(from, to), unit)
     }
 
     /**
      * Oblicza współrzędne nowego punktu metodą biegunową.
-     * Zgodnie z polską konwencją geodezyjną:
-     * - Oś X = Północ (North)
-     * - Oś Y = Wschód (East)
-     * - Azymut liczony od osi X (N) zgodnie z ruchem wskazówek zegara.
-     *
-     * @param startPoint Punkt stanowiska.
-     * @param distance Odległość pozioma [m].
-     * @param azimuthGrads Azymut w gradach [0, 400).
-     * @param newPointId Identyfikator nowego punktu.
-     * @return Nowy punkt o obliczonych współrzędnych.
      */
     fun calculatePolarPoint(
         startPoint: GeoPoint,
         distance: Double,
-        azimuthGrads: Double,
+        angle: Double,
+        unit: AngleUnit,
         newPointId: String
     ): GeoPoint {
-        // Konwersja gradów na radiany: 200g = PI rad
-        val azimuthRadians = azimuthGrads * PI / 200.0
+        val azimuthRadians = AngleConverter.toRadians(angle, unit)
 
-        // Obliczenie przyrostów (delta)
-        // W geodezji (X=N, Y=E): deltaX = d * cos(az), deltaY = d * sin(az)
         val deltaX = distance * cos(azimuthRadians)
         val deltaY = distance * sin(azimuthRadians)
 
@@ -195,26 +165,26 @@ object GeodesyMath {
 
     /**
      * Oblicza kąt poziom mierzony w prawo między lewym a prawym punktem.
-     * Zgodnie z polską konwencją geodezyjną:
-     * - Kąt liczony w prawo (zgodnie z ruchem wskazówek zegara) od lewego punktu (lewego ramienia).
      *
      * @param leftPoint Punkt lewy (lewe ramię).
      * @param vertexPoint Punkt wierzchołkowy (stanowisko).
      * @param rightPoint Punkt prawy (prawe ramię).
-     * @return Kąt w gradach [0, 400).
+     * @param unit Jednostka wynikowa.
+     * @return Kąt w określonej jednostce.
      */
     fun calculateAngle(
         leftPoint: GeoPoint,
         vertexPoint: GeoPoint,
-        rightPoint: GeoPoint
+        rightPoint: GeoPoint,
+        unit: AngleUnit
     ): Double {
-        val azLeft = azimuthGrads(vertexPoint, leftPoint)
-        val azRight = azimuthGrads(vertexPoint, rightPoint)
+        val azLeft = azimuthRad(vertexPoint, leftPoint)
+        val azRight = azimuthRad(vertexPoint, rightPoint)
 
         var angle = azRight - azLeft
-        if (angle < 0) angle += 400.0
+        if (angle < 0) angle += 2 * PI
 
-        return angle
+        return AngleConverter.fromRadians(angle, unit)
     }
 
     /**
@@ -222,21 +192,23 @@ object GeodesyMath {
      *
      * @param pointA Punkt bazowy A.
      * @param pointB Punkt bazowy B.
-     * @param angleAlphaGrads Kąt alfa przy punkcie A (mierzony od AB w prawo).
-     * @param angleBetaGrads Kąt beta przy punkcie B (mierzony od BA w lewo).
-     * @return Punkt wcięcia lub null w przypadku błędu (np. punkty pokrywają się).
+     * @param alpha Kąt alfa przy punkcie A.
+     * @param beta Kąt beta przy punkcie B.
+     * @param unit Jednostka kątów wejściowych.
+     * @return Punkt wcięcia lub null w przypadku błędu.
      */
     fun calculateAngularIntersection(
         pointA: GeoPoint,
         pointB: GeoPoint,
-        angleAlphaGrads: Double,
-        angleBetaGrads: Double
+        alpha: Double,
+        beta: Double,
+        unit: AngleUnit
     ): GeoPoint? {
-        val alphaRad = angleAlphaGrads * PI / 200.0
-        val betaRad = angleBetaGrads * PI / 200.0
+        val alphaRad = AngleConverter.toRadians(alpha, unit)
+        val betaRad = AngleConverter.toRadians(beta, unit)
 
-        val ctgA = 1.0 / kotlin.math.tan(alphaRad)
-        val ctgB = 1.0 / kotlin.math.tan(betaRad)
+        val ctgA = 1.0 / tan(alphaRad)
+        val ctgB = 1.0 / tan(betaRad)
 
         val denominator = ctgA + ctgB
         if (kotlin.math.abs(denominator) < 1e-12) return null
@@ -255,18 +227,13 @@ object GeodesyMath {
 
     /**
      * Oblicza współrzędne punktu na prostej wyznaczonej przez dwa punkty.
-     *
-     * @param pointA Punkt początkowy.
-     * @param pointB Punkt końcowy wyznaczający kierunek.
-     * @param distanceFromA Odległość od punktu A w kierunku B.
-     * @return Nowy punkt na prostej.
      */
     fun calculatePointOnLine(
         pointA: GeoPoint,
         pointB: GeoPoint,
         distanceFromA: Double
     ): GeoPoint {
-        val az = azimuth(pointA, pointB)
+        val az = azimuthRad(pointA, pointB)
         
         val dX = distanceFromA * cos(az)
         val dY = distanceFromA * sin(az)
@@ -286,33 +253,29 @@ object GeodesyMath {
      * @param pointL Punkt lewy.
      * @param pointM Punkt środkowy.
      * @param pointR Punkt prawy.
-     * @param angleAlphaGrads Kąt alfa (L - P - M) mierzony w prawo.
-     * @param angleBetaGrads Kąt beta (M - P - R) mierzony w prawo.
-     * @return Punkt wcięcia lub null w przypadku błędu (np. okrąg niebezpieczeństwa).
+     * @param alpha Kąt alfa (L-P-M).
+     * @param beta Kąt beta (M-P-R).
+     * @param unit Jednostka kątów wejściowych.
+     * @return Punkt wcięcia lub null.
      */
     fun calculateResection(
         pointL: GeoPoint,
         pointM: GeoPoint,
         pointR: GeoPoint,
-        angleAlphaGrads: Double,
-        angleBetaGrads: Double
+        alpha: Double,
+        beta: Double,
+        unit: AngleUnit
     ): GeoPoint? {
-        val a1 = angleAlphaGrads * PI / 200.0
-        val a2 = angleBetaGrads * PI / 200.0
+        val a1 = AngleConverter.toRadians(alpha, unit)
+        val a2 = AngleConverter.toRadians(beta, unit)
         val a3 = 2 * PI - (a1 + a2)
 
-        // Obliczamy kąty wewnętrzne trójkąta bazy LMR w tych punktach
-        // angleL: kąt przy wierzchołku L (M-L-R)
-        // angleM: kąt przy wierzchołku M (R-M-L)
-        // angleR: kąt przy wierzchołku R (L-R-M)
-
         fun getInteriorAngle(vertex: GeoPoint, p1: GeoPoint, p2: GeoPoint): Double {
-            val az1 = azimuth(vertex, p1)
-            val az2 = azimuth(vertex, p2)
+            val az1 = azimuthRad(vertex, p1)
+            val az2 = azimuthRad(vertex, p2)
             var diff = az2 - az1
             while (diff < 0) diff += 2 * PI
             while (diff >= 2 * PI) diff -= 2 * PI
-            // Kąt wewnętrzny trójkąta musi być mniejszy od PI (zakładając trójkąt wypukły)
             return if (diff > PI) 2 * PI - diff else diff
         }
 
@@ -320,11 +283,9 @@ object GeodesyMath {
         val angleM = getInteriorAngle(pointM, pointL, pointR)
         val angleR = getInteriorAngle(pointR, pointM, pointL)
 
-        // Tienstra Weights
-        // wL = 1 / (cot(L) - cot(a2)) where a2 is the observed angle OPPOSITE to L (M-P-R)
-        val wL = 1.0 / (1.0/kotlin.math.tan(angleL) - 1.0/kotlin.math.tan(a2))
-        val wM = 1.0 / (1.0/kotlin.math.tan(angleM) - 1.0/kotlin.math.tan(a3))
-        val wR = 1.0 / (1.0/kotlin.math.tan(angleR) - 1.0/kotlin.math.tan(a1))
+        val wL = 1.0 / (1.0/tan(angleL) - 1.0/tan(a2))
+        val wM = 1.0 / (1.0/tan(angleM) - 1.0/tan(a3))
+        val wR = 1.0 / (1.0/tan(angleR) - 1.0/tan(a1))
 
         val sumW = wL + wM + wR
         if (kotlin.math.abs(sumW) < 1e-10 || sumW.isNaN() || sumW.isInfinite()) return null

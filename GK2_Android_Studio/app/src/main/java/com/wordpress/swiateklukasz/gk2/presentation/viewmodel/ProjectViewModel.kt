@@ -67,8 +67,8 @@ class ProjectViewModel(
 
         viewModelScope.launch {
             val project = projectDao.getProjectById(id)
-            project?.let {
-                val updatedProject = it.copy(
+            project?.let { p ->
+                val updatedProject = p.copy(
                     name = newName.trim(),
                     updatedAt = System.currentTimeMillis()
                 )
@@ -85,8 +85,8 @@ class ProjectViewModel(
     fun deleteProject(id: Long) {
         viewModelScope.launch {
             val project = projectDao.getProjectById(id)
-            project?.let {
-                projectDao.deleteProject(it)
+            project?.let { p ->
+                projectDao.deleteProject(p)
                 if (_selectedProject.value?.id == id) {
                     _selectedProject.value = null
                 }

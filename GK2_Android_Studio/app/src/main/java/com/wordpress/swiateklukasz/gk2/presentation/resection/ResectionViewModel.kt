@@ -6,14 +6,18 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -33,6 +37,8 @@ data class ResectionUiState(
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null,
+    val angleUnit: AngleUnit = AngleUnit.GRAD,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
@@ -42,6 +48,7 @@ data class ResectionUiState(
 class ResectionViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -49,10 +56,10 @@ class ResectionViewModel(
     val uiState: StateFlow<ResectionUiState> = _uiState.asStateFlow()
 
     init {
-        loadPoints()
+        observeData()
     }
 
-    private fun loadPoints() {
+    private fun observeData() {
         pointDao.getAllPoints()
             .onEach { entities ->
                 val projectPoints = entities
@@ -62,6 +69,16 @@ class ResectionViewModel(
                 _uiState.update { currentState ->
                     currentState.copy(points = projectPoints)
                 }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(
+                    angleUnit = AngleUnit.valueOf(project.angleUnit),
+                    precision = project.precision
+                ) }
             }
             .launchIn(viewModelScope)
     }
@@ -113,8 +130,9 @@ class ResectionViewModel(
                     pointL = pL,
                     pointM = pM,
                     pointR = pR,
-                    angleAlphaGrads = alpha,
-                    angleBetaGrads = beta
+                    alpha = alpha,
+                    beta = beta,
+                    unit = state.angleUnit
                 )?.copy(name = name)
 
                 if (resultGeoPoint != null) {
@@ -122,12 +140,13 @@ class ResectionViewModel(
                     pointDao.upsert(entity)
 
                     // Zapisz historię
+                    val unitSuffix = state.angleUnit.label
                     historyDao.insert(
                         CalculationHistoryEntity(
                             projectId = projectId,
                             calculationType = "WCIĘCIE WSTECZ",
-                            inputData = "L=${pL.name}, M=${pM.name}, R=${pR.name}, α=${state.angleAlpha}g, β=${state.angleBeta}g",
-                            resultSummary = "${resultGeoPoint.name}: X=${String.format("%.2f", resultGeoPoint.x)}, Y=${String.format("%.2f", resultGeoPoint.y)}"
+                            inputData = "L=${pL.name}, M=${pM.name}, R=${pR.name}, α=${state.angleAlpha}$unitSuffix, β=${state.angleBeta}$unitSuffix",
+                            resultSummary = "${resultGeoPoint.name}: X=${PrecisionFormatter.format(resultGeoPoint.x, state.precision)}, Y=${PrecisionFormatter.format(resultGeoPoint.y, state.precision)}"
                         )
                     )
 
@@ -159,12 +178,13 @@ class ResectionViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(ResectionViewModel::class.java)) {
-                return ResectionViewModel(projectId, pointDao, historyDao) as T
+                return ResectionViewModel(projectId, pointDao, projectDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

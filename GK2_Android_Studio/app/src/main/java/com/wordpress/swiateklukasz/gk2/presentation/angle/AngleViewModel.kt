@@ -6,22 +6,24 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
+import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.util.Locale
-
-import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 
 data class AngleUiState(
     val points: List<GeoPoint> = emptyList(),
     val selectedLeft: GeoPoint? = null,
     val selectedVertex: GeoPoint? = null,
     val selectedRight: GeoPoint? = null,
-    val angleGrads: Double? = null,
-    val angleDegrees: Double? = null,
+    val angleResult: Double? = null,
+    val angleUnit: AngleUnit = AngleUnit.GRAD,
+    val precision: Int = 3,
     val errorMessage: String? = null,
     val visualization: VisualizationData? = null
 )
@@ -29,6 +31,7 @@ data class AngleUiState(
 class AngleViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -36,10 +39,24 @@ class AngleViewModel(
     val uiState: StateFlow<AngleUiState> = _uiState.asStateFlow()
 
     init {
+        observeData()
+    }
+
+    private fun observeData() {
         pointDao.getPointsForProject(projectId)
             .map { entities -> entities.map { it.toDomain() } }
             .onEach { points ->
                 _uiState.update { it.copy(points = points) }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(
+                    angleUnit = AngleUnit.valueOf(project.angleUnit),
+                    precision = project.precision
+                ) }
             }
             .launchIn(viewModelScope)
     }
@@ -72,24 +89,27 @@ class AngleViewModel(
             return
         }
 
-        val grads = GeodesyMath.calculateAngle(left, vertex, right)
-        val degrees = grads * 0.9
+        val angleValue = GeodesyMath.calculateAngle(left, vertex, right, state.angleUnit)
 
         _uiState.update {
             it.copy(
-                angleGrads = grads,
-                angleDegrees = degrees,
-                errorMessage = null
+                angleResult = angleValue,
+                errorMessage = null,
+                visualization = VisualizationData(
+                    basePoints = listOf(left, vertex, right),
+                    lines = listOf(vertex to left, vertex to right)
+                )
             )
         }
 
         viewModelScope.launch {
+            val unitLabel = state.angleUnit.label
             historyDao.insert(
                 CalculationHistoryEntity(
                     projectId = projectId,
                     calculationType = "KĄT Z 3 PUNKTÓW",
                     inputData = "L=${left.name}, W=${vertex.name}, P=${right.name}",
-                    resultSummary = "Kąt: ${String.format(Locale.US, "%.4f", grads)}g"
+                    resultSummary = "Kąt: ${PrecisionFormatter.format(angleValue, state.precision + 1)}$unitLabel"
                 )
             )
         }
@@ -98,11 +118,12 @@ class AngleViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AngleViewModel(projectId, pointDao, historyDao) as T
+            return AngleViewModel(projectId, pointDao, projectDao, historyDao) as T
         }
     }
 }

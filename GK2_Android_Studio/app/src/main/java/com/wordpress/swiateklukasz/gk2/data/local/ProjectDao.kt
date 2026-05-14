@@ -19,4 +19,16 @@ interface ProjectDao {
 
     @Query("SELECT * FROM projects WHERE id = :id")
     suspend fun getProjectById(id: Long): ProjectEntity?
+
+    @Query("SELECT * FROM projects WHERE id = :id")
+    fun observeProjectById(id: Long): Flow<ProjectEntity?>
+
+    @Query("UPDATE projects SET coordinateSystem = :system, angleUnit = :unit, precision = :precision, updatedAt = :updatedAt WHERE id = :projectId")
+    suspend fun updateProjectSettings(
+        projectId: Long,
+        system: String,
+        unit: String,
+        precision: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    )
 }

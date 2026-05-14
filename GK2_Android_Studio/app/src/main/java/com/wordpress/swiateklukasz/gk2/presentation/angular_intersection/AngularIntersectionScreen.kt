@@ -26,18 +26,13 @@ import com.wordpress.swiateklukasz.gk2.ui.theme.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AngularIntersectionScreen(
     projectId: Long,
     navController: NavController,
-    pointDao: PointDao
+    pointDao: PointDao,
+    viewModel: AngularIntersectionViewModel
 ) {
-    val context = LocalContext.current
-    val historyDao = remember { AppDatabase.getDatabase(context).calculationHistoryDao() }
-    val viewModel: AngularIntersectionViewModel = viewModel(
-        factory = AngularIntersectionViewModel.Factory(projectId, pointDao, historyDao)
-    )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }
 
@@ -57,10 +52,36 @@ fun AngularIntersectionScreen(
         }
     }
 
-    CalculationScreenLayout(
-        title = "Wcięcie Kątowe",
+    AngularIntersectionContent(
+        uiState = uiState,
         onBackClick = { navController.popBackStack() },
         onAddPointClick = { showAddPointDialog = true },
+        onPointASelected = viewModel::onPointASelected,
+        onPointBSelected = viewModel::onPointBSelected,
+        onAlphaChanged = viewModel::onAlphaChanged,
+        onBetaChanged = viewModel::onBetaChanged,
+        onNewPointNameChanged = viewModel::onNewPointNameChanged,
+        onCalculateAndSave = viewModel::calculateAndSave
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AngularIntersectionContent(
+    uiState: AngularIntersectionUiState,
+    onBackClick: () -> Unit,
+    onAddPointClick: () -> Unit,
+    onPointASelected: (GeoPoint) -> Unit,
+    onPointBSelected: (GeoPoint) -> Unit,
+    onAlphaChanged: (String) -> Unit,
+    onBetaChanged: (String) -> Unit,
+    onNewPointNameChanged: (String) -> Unit,
+    onCalculateAndSave: () -> Unit
+) {
+    CalculationScreenLayout(
+        title = "Wcięcie Kątowe",
+        onBackClick = onBackClick,
+        onAddPointClick = onAddPointClick,
         visualization = uiState.visualization,
         formContent = {
             CalculationFormSection(title = "Hausbrandt (cotangensy)") {
@@ -68,14 +89,14 @@ fun AngularIntersectionScreen(
                     label = "Punkt A",
                     points = uiState.points,
                     selectedPoint = uiState.selectedA,
-                    onPointSelected = { viewModel.onPointASelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointASelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticInput(
                     value = uiState.alpha,
-                    onValueChange = { viewModel.onAlphaChanged(it) },
-                    label = "Kąt Alpha [grad]",
+                    onValueChange = onAlphaChanged,
+                    label = "Kąt Alpha [${uiState.angleUnit.label}]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
@@ -83,20 +104,20 @@ fun AngularIntersectionScreen(
                     label = "Punkt B",
                     points = uiState.points,
                     selectedPoint = uiState.selectedB,
-                    onPointSelected = { viewModel.onPointBSelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointBSelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticInput(
                     value = uiState.beta,
-                    onValueChange = { viewModel.onBetaChanged(it) },
-                    label = "Kąt Beta [grad]",
+                    onValueChange = onBetaChanged,
+                    label = "Kąt Beta [${uiState.angleUnit.label}]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
                 GeodeticInput(
                     value = uiState.newPointName,
-                    onValueChange = { viewModel.onNewPointNameChanged(it) },
+                    onValueChange = onNewPointNameChanged,
                     label = "Nazwa nowego punktu"
                 )
 
@@ -106,7 +127,7 @@ fun AngularIntersectionScreen(
 
                 GeodeticButton(
                     text = "OBLICZ I ZAPISZ",
-                    onClick = { viewModel.calculateAndSave() },
+                    onClick = onCalculateAndSave,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -114,13 +135,46 @@ fun AngularIntersectionScreen(
         resultContent = uiState.resultPoint?.let { result ->
             {
                 CalculationResultSection(title = "Wynik: ${result.name}") {
-                    ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", result.x), isHighlighted = true)
-                    ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", result.y))
+                    ResultRow(
+                        label = "Współrzędna X [N]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.x, uiState.precision),
+                        isHighlighted = true
+                    )
+                    ResultRow(
+                        label = "Współrzędna Y [E]",
+                        value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(result.y, uiState.precision)
+                    )
                     ResultRow(label = "Numer punktu", value = result.name)
                 }
             }
         }
     )
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun AngularIntersectionPreview() {
+    com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme {
+        AngularIntersectionContent(
+            uiState = AngularIntersectionUiState(
+                points = listOf(
+                    GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                    GeoPoint(150.0, 250.0, 0.0, "2", "P2")
+                ),
+                selectedA = GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                alpha = "50.0",
+                beta = "45.0"
+            ),
+            onBackClick = {},
+            onAddPointClick = {},
+            onPointASelected = {},
+            onPointBSelected = {},
+            onAlphaChanged = {},
+            onBetaChanged = {},
+            onNewPointNameChanged = {},
+            onCalculateAndSave = {}
+        )
+    }
 }
 
 // Usuwamy stary AngularPointDropdown

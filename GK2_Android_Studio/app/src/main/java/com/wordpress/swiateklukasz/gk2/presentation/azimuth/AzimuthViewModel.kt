@@ -6,10 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
+import com.wordpress.swiateklukasz.gk2.domain.model.AngleUnit
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.domain.model.distanceTo2D
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -21,12 +24,15 @@ data class AzimuthUiState(
     val selectedPointB: GeoPoint? = null,
     val resultText: String = "",
     val errorMessage: String? = null,
+    val angleUnit: AngleUnit = AngleUnit.GRAD,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
 class AzimuthViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -34,10 +40,24 @@ class AzimuthViewModel(
     val uiState: StateFlow<AzimuthUiState> = _uiState.asStateFlow()
 
     init {
+        observeData()
+    }
+
+    private fun observeData() {
         pointDao.getPointsForProject(projectId)
             .map { entities -> entities.map { it.toDomain() } }
             .onEach { points ->
                 _uiState.update { it.copy(availablePoints = points) }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(
+                    angleUnit = AngleUnit.valueOf(project.angleUnit),
+                    precision = project.precision
+                ) }
             }
             .launchIn(viewModelScope)
     }
@@ -65,15 +85,13 @@ class AzimuthViewModel(
             return
         }
 
-        val azimuthGrad = GeodesyMath.azimuthGrads(pointA, pointB)
+        val azimuth = GeodesyMath.azimuth(pointA, pointB, state.angleUnit)
         val distance = pointA.distanceTo2D(pointB)
 
-        val formattedResult = String.format(
-            Locale.US,
-            "Azymut: %.4f g\nOdległość: %.3f m",
-            azimuthGrad,
-            distance
-        )
+        val unitLabel = state.angleUnit.label
+
+        val formattedResult = "Azymut: ${PrecisionFormatter.format(azimuth, state.precision + 1)} $unitLabel\n" +
+                              "Odległość: ${PrecisionFormatter.format(distance, state.precision)} m"
 
         _uiState.update {
             it.copy(
@@ -92,7 +110,7 @@ class AzimuthViewModel(
                     projectId = projectId,
                     calculationType = "AZYMUT I ODLEGŁOŚĆ",
                     inputData = "A=${pointA.name}, B=${pointB.name}",
-                    resultSummary = "Az=${String.format(Locale.US, "%.4f", azimuthGrad)}g, d=${String.format(Locale.US, "%.3f", distance)}m"
+                    resultSummary = "Az=${PrecisionFormatter.format(azimuth, state.precision + 1)}$unitLabel, d=${PrecisionFormatter.format(distance, state.precision)}m"
                 )
             )
         }
@@ -101,11 +119,12 @@ class AzimuthViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AzimuthViewModel(projectId, pointDao, historyDao) as T
+            return AzimuthViewModel(projectId, pointDao, projectDao, historyDao) as T
         }
     }
 }

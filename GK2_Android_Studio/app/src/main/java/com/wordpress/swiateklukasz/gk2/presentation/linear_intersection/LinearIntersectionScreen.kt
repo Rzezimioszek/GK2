@@ -21,24 +21,58 @@ import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LinearIntersectionScreen(
     projectId: Long,
     navController: NavController,
-    pointDao: PointDao
+    pointDao: PointDao,
+    viewModel: LinearIntersectionViewModel
 ) {
-    val database = com.wordpress.swiateklukasz.gk2.data.local.AppDatabase.getDatabase(androidx.compose.ui.platform.LocalContext.current)
-    val viewModel: LinearIntersectionViewModel = viewModel(
-        factory = LinearIntersectionViewModel.Factory(projectId, pointDao, database.calculationHistoryDao())
-    )
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }
 
-    CalculationScreenLayout(
-        title = "Wcięcie Liniowe",
+    if (showAddPointDialog) {
+        com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog(
+            projectId = projectId,
+            pointDao = pointDao,
+            onDismiss = { showAddPointDialog = false },
+            onSuccess = { showAddPointDialog = false }
+        )
+    }
+
+    LinearIntersectionContent(
+        uiState = uiState,
         onBackClick = { navController.popBackStack() },
         onAddPointClick = { showAddPointDialog = true },
+        onPointASelected = viewModel::onPointASelected,
+        onPointBSelected = viewModel::onPointBSelected,
+        onDistanceAChanged = viewModel::onDistanceAChanged,
+        onDistanceBChanged = viewModel::onDistanceBChanged,
+        onCalculateClick = viewModel::calculate,
+        onSavePoint = { point, name ->
+            viewModel.savePoint(point, name)
+            navController.popBackStack()
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LinearIntersectionContent(
+    uiState: LinearIntersectionUiState,
+    onBackClick: () -> Unit,
+    onAddPointClick: () -> Unit,
+    onPointASelected: (GeoPoint) -> Unit,
+    onPointBSelected: (GeoPoint) -> Unit,
+    onDistanceAChanged: (String) -> Unit,
+    onDistanceBChanged: (String) -> Unit,
+    onCalculateClick: () -> Unit,
+    onSavePoint: (GeoPoint, String) -> Unit
+) {
+    CalculationScreenLayout(
+        title = "Wcięcie Liniowe",
+        onBackClick = onBackClick,
+        onAddPointClick = onAddPointClick,
         visualization = uiState.visualization,
         formContent = {
             CalculationFormSection(title = "Dane wejściowe") {
@@ -46,13 +80,13 @@ fun LinearIntersectionScreen(
                     label = "Punkt A",
                     points = uiState.points,
                     selectedPoint = uiState.selectedPointA,
-                    onPointSelected = { viewModel.onPointASelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointASelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticInput(
                     value = uiState.distanceA,
-                    onValueChange = { viewModel.onDistanceAChanged(it) },
+                    onValueChange = onDistanceAChanged,
                     label = "Odległość od A [m]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
@@ -61,13 +95,13 @@ fun LinearIntersectionScreen(
                     label = "Punkt B",
                     points = uiState.points.filter { it.id != uiState.selectedPointA?.id },
                     selectedPoint = uiState.selectedPointB,
-                    onPointSelected = { viewModel.onPointBSelected(it) },
-                    onAddPointClicked = { showAddPointDialog = true }
+                    onPointSelected = onPointBSelected,
+                    onAddPointClicked = onAddPointClick
                 )
 
                 GeodeticInput(
                     value = uiState.distanceB,
-                    onValueChange = { viewModel.onDistanceBChanged(it) },
+                    onValueChange = onDistanceBChanged,
                     label = "Odległość od B [m]",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
@@ -78,7 +112,7 @@ fun LinearIntersectionScreen(
 
                 GeodeticButton(
                     text = "OBLICZ",
-                    onClick = { viewModel.calculate() },
+                    onClick = onCalculateClick,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -92,26 +126,42 @@ fun LinearIntersectionScreen(
                     ) {
                         ResultItem(
                             point = point,
-                            onSave = { name ->
-                                viewModel.savePoint(point, name)
-                                navController.popBackStack()
-                            }
+                            precision = uiState.precision,
+                            onSave = { name -> onSavePoint(point, name) }
                         )
                     }
                 }
             }
         } else null
     )
+}
 
-    if (showAddPointDialog) {
-        com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog(
-            projectId = projectId,
-            pointDao = pointDao,
-            onDismiss = { showAddPointDialog = false },
-            onSuccess = {
-                showAddPointDialog = false
-                viewModel.loadPoints()
-            }
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun LinearIntersectionPreview() {
+    com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme {
+        LinearIntersectionContent(
+            uiState = LinearIntersectionUiState(
+                points = listOf(
+                    GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                    GeoPoint(150.0, 250.0, 0.0, "2", "P2")
+                ),
+                selectedPointA = GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                distanceA = "10.0",
+                distanceB = "15.0",
+                possibleResults = listOf(
+                    GeoPoint(110.0, 210.0, 0.0, "R1", "Rozwiązanie 1"),
+                    GeoPoint(90.0, 190.0, 0.0, "R2", "Rozwiązanie 2")
+                )
+            ),
+            onBackClick = {},
+            onAddPointClick = {},
+            onPointASelected = {},
+            onPointBSelected = {},
+            onDistanceAChanged = {},
+            onDistanceBChanged = {},
+            onCalculateClick = {},
+            onSavePoint = { _, _ -> }
         )
     }
 }
@@ -119,6 +169,7 @@ fun LinearIntersectionScreen(
 @Composable
 fun ResultItem(
     point: GeoPoint,
+    precision: Int = 3,
     onSave: (String) -> Unit
 ) {
     var pointName by remember { mutableStateOf("") }
@@ -126,8 +177,15 @@ fun ResultItem(
     Column(
         verticalArrangement = Arrangement.spacedBy(SpaceM)
     ) {
-        ResultRow(label = "Współrzędna X [N]", value = String.format("%.3f", point.x), isHighlighted = true)
-        ResultRow(label = "Współrzędna Y [E]", value = String.format("%.3f", point.y))
+        ResultRow(
+            label = "Współrzędna X [N]", 
+            value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(point.x, precision), 
+            isHighlighted = true
+        )
+        ResultRow(
+            label = "Współrzędna Y [E]", 
+            value = com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter.format(point.y, precision)
+        )
 
         GeodeticInput(
             value = pointName,

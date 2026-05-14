@@ -10,25 +10,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
 import com.wordpress.swiateklukasz.gk2.presentation.components.*
 import com.wordpress.swiateklukasz.gk2.presentation.point.AddPointDialog
 import com.wordpress.swiateklukasz.gk2.ui.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AzimuthScreen(
     projectId: Long,
     pointDao: PointDao,
     viewModel: AzimuthViewModel,
+    navController: NavController,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showAddPointDialog by remember { mutableStateOf(false) }
-
-    val configuration = LocalConfiguration.current
-    val isWideScreen = configuration.screenWidthDp > 600
 
     if (showAddPointDialog) {
         AddPointDialog(
@@ -39,10 +37,33 @@ fun AzimuthScreen(
         )
     }
 
+    AzimuthContent(
+        uiState = uiState,
+        onBackClick = { navController.popBackStack() },
+        onAddPointClick = { showAddPointDialog = true },
+        onPointASelected = viewModel::onPointASelected,
+        onPointBSelected = viewModel::onPointBSelected,
+        onCalculateClick = viewModel::calculate
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AzimuthContent(
+    uiState: AzimuthUiState,
+    onBackClick: () -> Unit,
+    onAddPointClick: () -> Unit,
+    onPointASelected: (GeoPoint) -> Unit,
+    onPointBSelected: (GeoPoint) -> Unit,
+    onCalculateClick: () -> Unit
+) {
+    val configuration = LocalConfiguration.current
+    val isWideScreen = configuration.screenWidthDp > 600
+
     CalculationScreenLayout(
         title = "Kalkulator Azymutu",
-        onBackClick = { /* navController.popBackStack() obsłużone w głównym nawigatorze */ },
-        onAddPointClick = { showAddPointDialog = true },
+        onBackClick = onBackClick,
+        onAddPointClick = onAddPointClick,
         visualization = uiState.visualization,
         formContent = {
             CalculationFormSection(title = "Punkty obliczeniowe") {
@@ -55,16 +76,16 @@ fun AzimuthScreen(
                             label = "Punkt A",
                             points = uiState.availablePoints,
                             selectedPoint = uiState.selectedPointA,
-                            onPointSelected = { viewModel.onPointASelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true },
+                            onPointSelected = onPointASelected,
+                            onAddPointClicked = onAddPointClick,
                             modifier = Modifier.weight(1f)
                         )
                         GeodeticPointDropdown(
                             label = "Punkt B",
                             points = uiState.availablePoints,
                             selectedPoint = uiState.selectedPointB,
-                            onPointSelected = { viewModel.onPointBSelected(it) },
-                            onAddPointClicked = { showAddPointDialog = true },
+                            onPointSelected = onPointBSelected,
+                            onAddPointClicked = onAddPointClick,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -73,21 +94,21 @@ fun AzimuthScreen(
                         label = "Punkt A",
                         points = uiState.availablePoints,
                         selectedPoint = uiState.selectedPointA,
-                        onPointSelected = { viewModel.onPointASelected(it) },
-                        onAddPointClicked = { showAddPointDialog = true }
+                        onPointSelected = onPointASelected,
+                        onAddPointClicked = onAddPointClick
                     )
                     GeodeticPointDropdown(
                         label = "Punkt B",
                         points = uiState.availablePoints,
                         selectedPoint = uiState.selectedPointB,
-                        onPointSelected = { viewModel.onPointBSelected(it) },
-                        onAddPointClicked = { showAddPointDialog = true }
+                        onPointSelected = onPointBSelected,
+                        onAddPointClicked = onAddPointClick
                     )
                 }
 
                 GeodeticButton(
                     text = "OBLICZ",
-                    onClick = { viewModel.calculate() },
+                    onClick = onCalculateClick,
                     enabled = uiState.selectedPointA != null && uiState.selectedPointB != null,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -97,11 +118,10 @@ fun AzimuthScreen(
             {
                 if (uiState.errorMessage != null) {
                     CalculationFormSection(title = "Błąd") {
-                        Text(uiState.errorMessage!!, color = MaterialTheme.colorScheme.error)
+                        Text(uiState.errorMessage, color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     CalculationResultSection(title = "Wyniki obliczeń") {
-                        // Parsowanie prostego tekstu na wiersze (zakładając format klucz: wartość)
                         uiState.resultText.split("\n").filter { it.isNotBlank() }.forEach { line ->
                             val parts = line.split(":")
                             if (parts.size == 2) {
@@ -119,6 +139,28 @@ fun AzimuthScreen(
             }
         } else null
     )
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun AzimuthPreview() {
+    com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme {
+        AzimuthContent(
+            uiState = AzimuthUiState(
+                availablePoints = listOf(
+                    GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                    GeoPoint(150.0, 250.0, 0.0, "2", "P2")
+                ),
+                selectedPointA = GeoPoint(100.0, 200.0, 0.0, "1", "P1"),
+                resultText = "Azymut: 50.0000 grad\nOdległość: 70.711 m"
+            ),
+            onBackClick = {},
+            onAddPointClick = {},
+            onPointASelected = {},
+            onPointBSelected = {},
+            onCalculateClick = {}
+        )
+    }
 }
 
 // Usuwamy stary PointDropdownCardContent

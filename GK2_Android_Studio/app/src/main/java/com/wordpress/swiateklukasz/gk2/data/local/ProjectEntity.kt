@@ -9,5 +9,8 @@ data class ProjectEntity(
     val id: Long = 0,
     val name: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val coordinateSystem: String = "PL2000",
+    val angleUnit: String = "GRAD",
+    val precision: Int = 3
 )

@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.data.local.ProjectEntity
 import com.wordpress.swiateklukasz.gk2.domain.repository.FileImportService
@@ -24,17 +25,17 @@ import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticCard
 import com.wordpress.swiateklukasz.gk2.presentation.components.GeodeticInput
 import com.wordpress.swiateklukasz.gk2.presentation.components.TechnicalBadge
 import com.wordpress.swiateklukasz.gk2.presentation.viewmodel.ProjectViewModel
+import com.wordpress.swiateklukasz.gk2.ui.theme.GK2Theme
 import com.wordpress.swiateklukasz.gk2.ui.theme.GeodeticOrange
 import com.wordpress.swiateklukasz.gk2.ui.theme.SpaceM
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectListScreen(
     viewModel: ProjectViewModel,
-    fileExportService: FileImportService, // Wykorzystujemy istniejący serwis do eksportu
+    fileExportService: FileImportService,
     onProjectClick: (ProjectEntity) -> Unit
 ) {
     val projects by viewModel.projects.collectAsState()
@@ -74,10 +75,41 @@ fun ProjectListScreen(
         }
     }
 
+    ProjectListContent(
+        projects = projects,
+        snackbarHostState = snackbarHostState,
+        onProjectClick = onProjectClick,
+        onCreateProject = { viewModel.createProject(it) },
+        onRenameProject = { id, name -> viewModel.renameProject(id, name) },
+        onDeleteProject = { viewModel.deleteProject(it) },
+        onExportClick = { project ->
+            projectToExport = project
+            exportLauncher.launch("${project.name}_points.txt")
+        },
+        onImportClick = { project ->
+            projectToImport = project
+            importLauncher.launch("*/*")
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProjectListContent(
+    projects: List<ProjectEntity>,
+    snackbarHostState: SnackbarHostState,
+    onProjectClick: (ProjectEntity) -> Unit,
+    onCreateProject: (String) -> Unit,
+    onRenameProject: (Long, String) -> Unit,
+    onDeleteProject: (Long) -> Unit,
+    onExportClick: (ProjectEntity) -> Unit,
+    onImportClick: (ProjectEntity) -> Unit
+) {
     var showNameDialog by remember { mutableStateOf(false) }
     var projectToEdit by remember { mutableStateOf<ProjectEntity?>(null) }
     var projectToDelete by remember { mutableStateOf<ProjectEntity?>(null) }
     var nameInput by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -127,14 +159,8 @@ fun ProjectListScreen(
                         showNameDialog = true
                     },
                     onDelete = { projectToDelete = project },
-                    onExport = {
-                        projectToExport = project
-                        exportLauncher.launch("${project.name}_points.txt")
-                    },
-                    onImport = {
-                        projectToImport = project
-                        importLauncher.launch("*/*")
-                    }
+                    onExport = { onExportClick(project) },
+                    onImport = { onImportClick(project) }
                 )
             }
         }
@@ -147,9 +173,9 @@ fun ProjectListScreen(
             onDismiss = { showNameDialog = false },
             onConfirm = { name ->
                 if (projectToEdit == null) {
-                    viewModel.createProject(name)
+                    onCreateProject(name)
                 } else {
-                    viewModel.renameProject(projectToEdit!!.id, name)
+                    onRenameProject(projectToEdit!!.id, name)
                 }
                 showNameDialog = false
             }
@@ -161,7 +187,7 @@ fun ProjectListScreen(
             projectName = project.name,
             onDismiss = { projectToDelete = null },
             onConfirm = {
-                viewModel.deleteProject(project.id)
+                onDeleteProject(project.id)
                 projectToDelete = null
                 scope.launch {
                     snackbarHostState.showSnackbar("Projekt usunięty")
@@ -341,4 +367,24 @@ fun DeleteProjectDialog(
             }
         }
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ProjectListPreview() {
+    GK2Theme {
+        ProjectListContent(
+            projects = listOf(
+                ProjectEntity(id = 1, name = "Projekt 1", createdAt = System.currentTimeMillis(), updatedAt = System.currentTimeMillis()),
+                ProjectEntity(id = 2, name = "Projekt 2", createdAt = System.currentTimeMillis(), updatedAt = System.currentTimeMillis())
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onProjectClick = {},
+            onCreateProject = {},
+            onRenameProject = { _, _ -> },
+            onDeleteProject = {},
+            onExportClick = {},
+            onImportClick = {}
+        )
+    }
 }

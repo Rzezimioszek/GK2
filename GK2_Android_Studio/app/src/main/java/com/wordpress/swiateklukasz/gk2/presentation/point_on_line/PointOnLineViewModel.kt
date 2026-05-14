@@ -6,14 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -32,6 +35,7 @@ data class PointOnLineUiState(
     val newPointName: String = "",
     val resultPoint: GeoPoint? = null,
     val errorMessage: String? = null,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
@@ -41,6 +45,7 @@ data class PointOnLineUiState(
 class PointOnLineViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -48,10 +53,10 @@ class PointOnLineViewModel(
     val uiState: StateFlow<PointOnLineUiState> = _uiState.asStateFlow()
 
     init {
-        loadPoints()
+        observeData()
     }
 
-    private fun loadPoints() {
+    private fun observeData() {
         pointDao.getAllPoints()
             .onEach { entities ->
                 val projectPoints = entities
@@ -61,6 +66,13 @@ class PointOnLineViewModel(
                 _uiState.update { currentState ->
                     currentState.copy(points = projectPoints)
                 }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(precision = project.precision) }
             }
             .launchIn(viewModelScope)
     }
@@ -112,7 +124,7 @@ class PointOnLineViewModel(
                         projectId = projectId,
                         calculationType = "Punkt na prostej",
                         inputData = "A=${pointA.name}, B=${pointB.name}, d=$distance m",
-                        resultSummary = "P=$name (X=${String.format(Locale.US, "%.3f", resultGeoPoint.x)}, Y=${String.format(Locale.US, "%.3f", resultGeoPoint.y)})",
+                        resultSummary = "P=$name (X=${PrecisionFormatter.format(resultGeoPoint.x, state.precision)}, Y=${PrecisionFormatter.format(resultGeoPoint.y, state.precision)})",
                         timestamp = System.currentTimeMillis()
                     )
                 )
@@ -141,12 +153,13 @@ class PointOnLineViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(PointOnLineViewModel::class.java)) {
-                return PointOnLineViewModel(projectId, pointDao, historyDao) as T
+                return PointOnLineViewModel(projectId, pointDao, projectDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

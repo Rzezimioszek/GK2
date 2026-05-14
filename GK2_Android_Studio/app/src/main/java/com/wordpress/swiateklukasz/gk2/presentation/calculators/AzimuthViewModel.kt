@@ -52,7 +52,7 @@ class AzimuthViewModel : ViewModel() {
         }
 
         try {
-            val radians = GeodesyMath.azimuth(pA, pB)
+            val radians = GeodesyMath.azimuthRad(pA, pB)
             val rawDegrees = Math.toDegrees(radians)
             
             // Zaokrąglenie do 4 miejsc po przecinku: (x * 10000).round / 10000.0

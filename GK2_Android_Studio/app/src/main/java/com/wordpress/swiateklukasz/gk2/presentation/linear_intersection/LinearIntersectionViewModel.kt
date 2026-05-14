@@ -6,14 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.data.local.toEntity
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -31,12 +34,14 @@ data class LinearIntersectionUiState(
     val distanceB: String = "",
     val possibleResults: List<GeoPoint> = emptyList(),
     val errorMessage: String? = null,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
 class LinearIntersectionViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -44,10 +49,10 @@ class LinearIntersectionViewModel(
     val uiState: StateFlow<LinearIntersectionUiState> = _uiState.asStateFlow()
 
     init {
-        loadPoints()
+        observeData()
     }
 
-    fun loadPoints() {
+    private fun observeData() {
         pointDao.getAllPoints()
             .onEach { entities ->
                 val projectPoints = entities
@@ -64,6 +69,13 @@ class LinearIntersectionViewModel(
                         selectedPointA = newPoint ?: currentState.selectedPointA
                     )
                 }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(precision = project.precision) }
             }
             .launchIn(viewModelScope)
     }
@@ -161,7 +173,7 @@ class LinearIntersectionViewModel(
                         projectId = projectId,
                         calculationType = "WCIĘCIE LINIOWE",
                         inputData = "A=${_uiState.value.selectedPointA?.name}, B=${_uiState.value.selectedPointB?.name}, dA=${_uiState.value.distanceA}m, dB=${_uiState.value.distanceB}m",
-                        resultSummary = "${pointToSave.name}: X=${String.format("%.2f", pointToSave.x)}, Y=${String.format("%.2f", pointToSave.y)}"
+                        resultSummary = "${pointToSave.name}: X=${PrecisionFormatter.format(pointToSave.x, _uiState.value.precision)}, Y=${PrecisionFormatter.format(pointToSave.y, _uiState.value.precision)}"
                     )
                 )
 
@@ -183,12 +195,13 @@ class LinearIntersectionViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(LinearIntersectionViewModel::class.java)) {
-                return LinearIntersectionViewModel(projectId, pointDao, historyDao) as T
+                return LinearIntersectionViewModel(projectId, pointDao, projectDao, historyDao) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }

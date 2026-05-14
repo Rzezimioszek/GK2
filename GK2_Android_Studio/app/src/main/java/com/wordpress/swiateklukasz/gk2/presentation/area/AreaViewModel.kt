@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryDao
 import com.wordpress.swiateklukasz.gk2.data.local.CalculationHistoryEntity
 import com.wordpress.swiateklukasz.gk2.data.local.PointDao
+import com.wordpress.swiateklukasz.gk2.data.local.ProjectDao
 import com.wordpress.swiateklukasz.gk2.data.local.toDomain
 import com.wordpress.swiateklukasz.gk2.domain.math.GeodesyMath
 import com.wordpress.swiateklukasz.gk2.domain.model.GeoPoint
+import com.wordpress.swiateklukasz.gk2.presentation.common.PrecisionFormatter
 import com.wordpress.swiateklukasz.gk2.presentation.common.VisualizationData
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -19,12 +21,14 @@ data class AreaUiState(
     val polygonPoints: List<GeoPoint> = emptyList(),
     val areaM2: Double = 0.0,
     val areaHa: Double = 0.0,
+    val precision: Int = 3,
     val visualization: VisualizationData = VisualizationData()
 )
 
 class AreaViewModel(
     private val projectId: Long,
     private val pointDao: PointDao,
+    private val projectDao: ProjectDao,
     private val historyDao: CalculationHistoryDao
 ) : ViewModel() {
 
@@ -32,10 +36,21 @@ class AreaViewModel(
     val uiState: StateFlow<AreaUiState> = _uiState.asStateFlow()
 
     init {
+        observeData()
+    }
+
+    private fun observeData() {
         pointDao.getPointsForProject(projectId)
             .map { entities -> entities.map { it.toDomain() } }
             .onEach { points ->
                 _uiState.update { it.copy(availablePoints = points) }
+            }
+            .launchIn(viewModelScope)
+
+        projectDao.observeProjectById(projectId)
+            .filterNotNull()
+            .onEach { project ->
+                _uiState.update { it.copy(precision = project.precision) }
             }
             .launchIn(viewModelScope)
     }
@@ -88,7 +103,7 @@ class AreaViewModel(
                     projectId = projectId,
                     calculationType = "Pole powierzchni",
                     inputData = "Punkty: [$pointsList]",
-                    resultSummary = "P = ${String.format(Locale.US, "%.2f", state.areaM2)} m2 (${String.format(Locale.US, "%.4f", state.areaHa)} ha)",
+                    resultSummary = "P = ${PrecisionFormatter.format(state.areaM2, state.precision)} m2 (${PrecisionFormatter.format(state.areaHa, 4)} ha)",
                     timestamp = System.currentTimeMillis()
                 )
             )
@@ -112,11 +127,12 @@ class AreaViewModel(
     class Factory(
         private val projectId: Long,
         private val pointDao: PointDao,
+        private val projectDao: ProjectDao,
         private val historyDao: CalculationHistoryDao
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AreaViewModel(projectId, pointDao, historyDao) as T
+            return AreaViewModel(projectId, pointDao, projectDao, historyDao) as T
         }
     }
 }
