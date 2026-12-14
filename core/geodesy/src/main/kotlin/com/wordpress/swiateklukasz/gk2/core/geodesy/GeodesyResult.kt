@@ -43,6 +43,12 @@ enum class GeodesyError {
 
     /** Za mało punktów (np. wielobok wymaga co najmniej trzech). */
     NOT_ENOUGH_POINTS,
+
+    /** Proste są równoległe (lub pokrywają się) — brak jednego punktu przecięcia. */
+    PARALLEL_LINES,
+
+    /** Liczba obserwacji nie pasuje do zadania (np. w ciągu kątów musi być o jeden więcej niż boków). */
+    OBSERVATION_COUNT_MISMATCH,
 }
 
 internal fun <T> success(value: T): GeodesyResult<T> = GeodesyResult.Success(value)

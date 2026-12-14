@@ -68,4 +68,52 @@ class LineTest {
         assertEquals(sqrt(50.0), offsets.chainage, 1e-9)
         assertEquals(sqrt(50.0), offsets.offset, 1e-9) // (0,10) leży na prawo od linii na NE
     }
+
+    // --- Linia pomiarowa z miarą końcową ---
+
+    @Test
+    fun `linia pomiarowa - miara końcowa za długa o 10 cm, bieżące skalowane`() {
+        val a = Coordinates(0.0, 0.0)
+        val b = Coordinates(100.0, 0.0)
+        val result = orthogonalSurvey(a, b, measuredLength = 100.10, offsets = listOf(LineOffsets(50.05, 5.0)))
+            .assertSuccess()
+        assertEquals(0.10, result.misclosure, 1e-9)
+        assertCoordinates(Coordinates(50.0, 5.0), result.points.single())
+    }
+
+    @Test
+    fun `linia pomiarowa - dane błędne`() {
+        val a = Coordinates(0.0, 0.0)
+        orthogonalSurvey(a, Coordinates(1.0, 0.0), 0.0, emptyList()).assertFailure(GeodesyError.INVALID_DISTANCE)
+        orthogonalSurvey(a, a, 10.0, emptyList()).assertFailure(GeodesyError.COINCIDENT_POINTS)
+    }
+
+    // --- Przecięcie prostych ---
+
+    @Test
+    fun `przecięcie przekątnych kwadratu w środku`() {
+        val p = lineIntersection(
+            Coordinates(0.0, 0.0), Coordinates(10.0, 10.0),
+            Coordinates(0.0, 10.0), Coordinates(10.0, 0.0),
+        ).assertSuccess()
+        assertCoordinates(Coordinates(5.0, 5.0), p)
+    }
+
+    @Test
+    fun `przecięcie na przedłużeniu odcinków`() {
+        val p = lineIntersection(
+            Coordinates(0.0, 0.0), Coordinates(1.0, 0.0),
+            Coordinates(5.0, 1.0), Coordinates(5.0, 2.0),
+        ).assertSuccess()
+        assertCoordinates(Coordinates(5.0, 0.0), p)
+    }
+
+    @Test
+    fun `proste równoległe i punkty zdegenerowane`() {
+        val a = Coordinates(0.0, 0.0)
+        lineIntersection(a, Coordinates(1.0, 1.0), Coordinates(0.0, 5.0), Coordinates(2.0, 7.0))
+            .assertFailure(GeodesyError.PARALLEL_LINES)
+        lineIntersection(a, a, Coordinates(0.0, 5.0), Coordinates(2.0, 7.0))
+            .assertFailure(GeodesyError.COINCIDENT_POINTS)
+    }
 }

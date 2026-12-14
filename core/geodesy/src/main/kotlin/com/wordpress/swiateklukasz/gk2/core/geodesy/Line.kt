@@ -49,3 +49,62 @@ private inline fun <T> withUnitVector(
     if (length < COINCIDENCE_TOLERANCE_M) return failure(GeodesyError.COINCIDENT_POINTS)
     return success(block((b.x - a.x) / length, (b.y - a.y) / length))
 }
+
+/**
+ * Wynik opracowania linii pomiarowej (grupy punktów na domiarach prostokątnych).
+ *
+ * @property computedLength długość A → B obliczona ze współrzędnych.
+ * @property misclosure odchyłka f_d = miara końcowa pomierzona − długość obliczona.
+ * @property points współrzędne punktów, w kolejności miar.
+ */
+data class OrthogonalSurvey(
+    val computedLength: Double,
+    val misclosure: Double,
+    val points: List<Coordinates>,
+)
+
+/**
+ * Metoda ortogonalna dla całej linii pomiarowej A → B z pomierzoną miarą końcową
+ * ([measuredLength], miara bieżąca punktu B).
+ *
+ * Odchyłkę f_d rozrzuca się na bieżące proporcjonalnie do ich wartości (bieżąca B trafia
+ * dokładnie w B); domiary pozostają bez zmian. Sprawdzenie f_d z odchyłką dopuszczalną
+ * należy do wywołującego — limity zależą od instrukcji technicznej.
+ */
+fun orthogonalSurvey(
+    lineStart: Coordinates,
+    lineEnd: Coordinates,
+    measuredLength: Double,
+    offsets: List<LineOffsets>,
+): GeodesyResult<OrthogonalSurvey> {
+    if (!(measuredLength > 0.0) || measuredLength.isInfinite()) return failure(GeodesyError.INVALID_DISTANCE)
+    val computedLength = lineStart.distanceTo(lineEnd)
+    if (computedLength < COINCIDENCE_TOLERANCE_M) return failure(GeodesyError.COINCIDENT_POINTS)
+    val scale = computedLength / measuredLength
+    val points = offsets.map {
+        orthogonalPoint(lineStart, lineEnd, LineOffsets(it.chainage * scale, it.offset)).getOrThrow()
+    }
+    return success(OrthogonalSurvey(computedLength, measuredLength - computedLength, points))
+}
+
+/** Punkt przecięcia prostych A–B i C–D. */
+fun lineIntersection(
+    a: Coordinates,
+    b: Coordinates,
+    c: Coordinates,
+    d: Coordinates,
+): GeodesyResult<Coordinates> {
+    val ab = a.distanceTo(b)
+    val cd = c.distanceTo(d)
+    if (ab < COINCIDENCE_TOLERANCE_M || cd < COINCIDENCE_TOLERANCE_M) return failure(GeodesyError.COINCIDENT_POINTS)
+    val ux = (b.x - a.x) / ab
+    val uy = (b.y - a.y) / ab
+    val vx = (d.x - c.x) / cd
+    val vy = (d.y - c.y) / cd
+    // Iloczyn wektorowy kierunków jednostkowych = sinus kąta między prostymi.
+    val sinAngle = ux * vy - uy * vx
+    if (kotlin.math.abs(sinAngle) < 1e-12) return failure(GeodesyError.PARALLEL_LINES)
+    // A + t·u = C + s·v  →  t = ((C − A) × v) / (u × v)
+    val t = ((c.x - a.x) * vy - (c.y - a.y) * vx) / sinAngle
+    return success(Coordinates(a.x + t * ux, a.y + t * uy))
+}

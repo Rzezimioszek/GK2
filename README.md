@@ -38,8 +38,9 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - `Angle` — kąt jako typ (wewnętrznie radiany); `Angle.grad(…)`, `Angle.deg(…)`, `valueIn(unit)`.
 - `Coordinates(x, y)` — sama geometria, bez nazw i identyfikatorów.
 - Każde obliczenie zwraca `GeodesyResult`: `Success(wynik)` albo `Failure(GeodesyError)` (np. `NO_INTERSECTION`, `DANGER_CIRCLE`).
-- Funkcje: `azimuthAndDistance`, `horizontalAngle`, `polarPoint`, `polarPointFromReference`, `orthogonalPoint`, `lineOffsets`, `pointOnLine`, `linearIntersection`, `angularIntersection`, `resection`, `polygonMeasures`.
+- Funkcje: `azimuthAndDistance`, `horizontalAngle`, `polarPoint`, `polarPointFromReference`, `orthogonalPoint`, `lineOffsets`, `pointOnLine`, `orthogonalSurvey` (linia pomiarowa z miarą końcową), `lineIntersection`, `linearIntersection`, `angularIntersection`, `resection`, `openTraverse` (ciąg otwarty dwustronnie nawiązany, wyrównanie przybliżone), `polygonMeasures`.
 - Konwencje: azymuty i kąty w prawo od Północy; domiar i strona (`Side`) liczone patrząc z A na B, dodatni domiar = w prawo.
+- Testy obejmują przykłady liczbowe z podręcznika A. Jagielski, „Geodezja I” (rozdz. 8: tab. 8.2, rys. 8.15) oraz porównanie z jego wzorami w symbolice Hausbrandta.
 
 ## Zasady
 

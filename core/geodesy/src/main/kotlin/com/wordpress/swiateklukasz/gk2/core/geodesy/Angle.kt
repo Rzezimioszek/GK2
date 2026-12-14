@@ -69,3 +69,9 @@ internal fun Angle.distanceToMultipleOf(period: Angle): Angle {
     val r = ((radians % period.radians) + period.radians) % period.radians
     return Angle(minOf(r, period.radians - r))
 }
+
+/** Sprowadza kąt do przedziału (−pół kąta, +pół kąta] — np. do odchyłek. */
+internal fun Angle.signed(): Angle {
+    val r = normalized().radians
+    return Angle(if (r > PI) r - TWO_PI else r)
+}
