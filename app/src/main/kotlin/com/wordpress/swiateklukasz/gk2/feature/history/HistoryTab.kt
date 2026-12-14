@@ -1,5 +1,11 @@
 package com.wordpress.swiateklukasz.gk2.feature.history
 
+import androidx.compose.runtime.remember
+import com.wordpress.swiateklukasz.gk2.feature.calc.help.CalculatorHelpSheet
+import com.wordpress.swiateklukasz.gk2.feature.calc.help.calculatorType
+import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.SketchCard
+import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.buildSketch
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +101,8 @@ fun HistoryDetailSheet(
     onDelete: () -> Unit,
 ) {
     var verified by rememberSaveable(calculation.id) { mutableStateOf<Boolean?>(null) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    if (showHelp) CalculatorHelpSheet(calculation.input.calculatorType()) { showHelp = false }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding(),
@@ -106,6 +114,8 @@ fun HistoryDetailSheet(
                 describeInput(calculation.input, unit, precision).forEach { (label, value) -> ResultRow(label, value) }
             }
             OutputView(calculation.output, unit, precision)
+            val sketch = remember(calculation.id, unit, precision) { buildSketch(calculation.input, calculation.output, unit, precision) }
+            SketchCard(sketch, calculation.title)
             Text(
                 "Współrzędne punktów zapisano w chwili obliczenia — późniejsza zmiana punktów nie zmienia tego wpisu.",
                 style = MaterialTheme.typography.bodySmall,
@@ -118,6 +128,10 @@ fun HistoryDetailSheet(
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
+            }
+            OutlinedButton(onClick = { showHelp = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = null)
+                Text(" Objaśnienie obliczenia")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onVerify { verified = it } }) {

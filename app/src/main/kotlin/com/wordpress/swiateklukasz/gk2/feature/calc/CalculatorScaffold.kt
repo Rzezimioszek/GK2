@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +43,9 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.geodesy.GeodesyResult
 import com.wordpress.swiateklukasz.gk2.ui.components.ErrorCard
 import com.wordpress.swiateklukasz.gk2.ui.message
+import com.wordpress.swiateklukasz.gk2.feature.calc.help.CalculatorHelpSheet
+import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.SketchCard
+import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.buildSketch
 
 /**
  * Wspólny układ kalkulatora: formularz → wynik liczony na bieżąco → zapis.
@@ -59,12 +63,17 @@ fun CalculatorScaffold(
     form: @Composable ColumnScope.() -> CalculationInput?,
 ) {
     var overwrite by rememberSaveable { mutableStateOf(false) }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    if (showHelp) CalculatorHelpSheet(type) { showHelp = false }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(type.title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Wróć") }
+                },
+                actions = {
+                    IconButton(onClick = { showHelp = true }) { Icon(Icons.Outlined.Info, contentDescription = "Objaśnienie obliczenia") }
                 },
             )
         },
@@ -84,13 +93,13 @@ fun CalculatorScaffold(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     input = form()
-                    if (!wide) ResultSection(input, env, overwrite, { overwrite = it }, onSave)
+                    if (!wide) ResultSection(type, input, env, overwrite, { overwrite = it }, onSave)
                 }
                 if (wide) {
                     Column(
                         Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) { ResultSection(input, env, overwrite, { overwrite = it }, onSave) }
+                    ) { ResultSection(type, input, env, overwrite, { overwrite = it }, onSave) }
                 }
             }
         }
@@ -99,6 +108,7 @@ fun CalculatorScaffold(
 
 @Composable
 private fun ColumnScope.ResultSection(
+    type: CalculatorType,
     input: CalculationInput?,
     env: CalculatorEnv,
     overwrite: Boolean,
@@ -118,6 +128,8 @@ private fun ColumnScope.ResultSection(
         is GeodesyResult.Success -> {
             val output = result.value
             OutputView(output, env.unit, env.precision)
+            val sketch = remember(input, output, env.unit, env.precision) { buildSketch(input, output, env.unit, env.precision) }
+            SketchCard(sketch, type.title)
             // Wyrównanie sieci poprawia istniejące punkty (ich współrzędne były przybliżeniem) — zawsze nadpisuje.
             val refinesExisting = input is NetworkInput
             val conflicts = output.points.any { it.name in env.names }

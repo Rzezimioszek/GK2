@@ -61,6 +61,7 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Obliczenia: wspólny `CalculatorScaffold` — formularz, wynik liczony na bieżąco, zapis punktów i wpisu w historii; na szerokim ekranie formularz i wynik obok siebie. Kąty w jednostce projektu, także zapisem „54 26 55” (° ′ ″) i „245 57 20” (g c cc).
 - Wyrównanie i tyczenie: wyrównanie sieci poziomej (kąty, kierunki, długości, azymuty; dokładność i elipsy błędów), sieć niwelacyjna (wysokości zapisywane jako H punktów), transformacja Helmerta, łuk kołowy i łuk z klotoidami (punkty główne, pośrednie co zadany krok, miary tyczenia biegunowego).
 - Historia: dane wejściowe i wyniki zapisu, „Przelicz ponownie” (kontrola zapisu), usuwanie.
+- Objaśnienia i szkice wyników: każde obliczenie ma kartę objaśnienia (ikona ⓘ w kalkulatorze, przycisk w historii) — dane, wzory, konwencje znaków, kontrole, źródła — oraz szkic dopasowany do rodzaju obliczenia pod wynikiem (np. łuki kątów we wcięciach, spodki i rzędne domiarów, boki nawiązania ciągu, elipsy błędów sieci w powiększeniu, schemat sieci niwelacyjnej, styczne i punkty łuku), z widokiem pełnoekranowym i przybliżaniem (`feature/calc/help`, `feature/calc/sketch`).
 - Szkic: punkty w układzie X = północ w górę, przesuwanie i powiększanie, podziałka.
 
 ## Mapa
