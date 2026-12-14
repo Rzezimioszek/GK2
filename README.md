@@ -44,6 +44,15 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Konwencje: azymuty i kąty w prawo od Północy; domiar i strona (`Side`) liczone patrząc z A na B, dodatni domiar = w prawo.
 - Testy obejmują przykłady liczbowe z podręcznika A. Jagielski, „Geodezja I” (rozdz. 8: tab. 8.2, rys. 8.15) oraz porównanie z jego wzorami w symbolice Hausbrandta, a także przykłady ze skryptu T. Gargula „Rachunek wyrównawczy. Przykłady opracowania ćwiczeń” (2005) — rozbieżności z wydrukiem są opisane w testach.
 
+## Warstwa danych (`:core:data`)
+
+- Baza Room `gk2.db`, wersja 2: `projects`, `points` (nr punktu unikalny w projekcie, X/Y/H, kod, punkt osnowy, pochodzenie), `calculations` (historia). Usunięcie projektu usuwa kaskadowo jego punkty i historię.
+- `PointRepository`: dodawanie/edycja z walidacją (`PointError`), sortowanie naturalne numerów (P2 < P10), zapis wielu punktów w jednej transakcji, import i eksport.
+- Import `PointTextParser`: „nr X Y [H] [kod]” (lub „nr Y X H”), separatory: spacje, tabulator, średnik, przecinek; przecinek dziesiętny, komentarze `#`/`//`, nagłówek. Błędne linie nie przerywają importu — trafiają do raportu z numerem linii. Konflikt nazw: pomiń albo nadpisz.
+- Eksport: TXT (format „nr X Y H kod”), CSV (średniki, przecinek dziesiętny — polski Excel), GeoJSON (współrzędne płaskie jako [Y, X, H], opcjonalnie `crs` z kodem EPSG; przeliczenie na WGS84 — faza 5).
+- `CalculationRepository`: obliczenie (`CalculationInput` — typy: azymut i odległość, biegunowa, domiary, wcięcia, wcięcie wstecz, pole, ciąg) jest liczone, zapisywane razem z wynikami i wyznaczonymi punktami w jednej transakcji. Wejście przechowuje kopie współrzędnych użytych punktów, więc `verify()` odtwarza wynik nawet po zmianie lub usunięciu punktu.
+- Testy na JVM (Robolectric): repozytoria, kaskady, migracja 1→2 (`MigrationTest`), parser i eksport, format JSON.
+
 ## Zasady
 
 - Nowe obliczenia trafiają do `:core:geodesy` razem z testami.
