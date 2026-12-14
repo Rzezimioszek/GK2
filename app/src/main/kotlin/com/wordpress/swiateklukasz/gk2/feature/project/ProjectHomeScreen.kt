@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -83,6 +84,8 @@ import com.wordpress.swiateklukasz.gk2.feature.map.MapTab
 import com.wordpress.swiateklukasz.gk2.feature.sketch.SketchTab
 import com.wordpress.swiateklukasz.gk2.ui.components.ChoiceRow
 import com.wordpress.swiateklukasz.gk2.ui.displayName
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ResultExportDialog
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ResultExportFormat
 
 enum class ProjectTab(val label: String, val icon: ImageVector) {
     Points("Punkty", Icons.Default.Place),
@@ -127,6 +130,10 @@ fun ProjectHomeScreen(
     var pendingExportFormat by rememberSaveable { mutableStateOf<PointExportFormat?>(null) }
     var importResult by remember { mutableStateOf<Pair<String?, ImportReport>?>(null) }
     var openedCalculationId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Eksport wyników: otwarte okno (−1 = cała historia, inaczej id obliczenia) i wybór czekający na plik.
+    var resultExportFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingResultFormat by rememberSaveable { mutableStateOf<ResultExportFormat?>(null) }
+    var pendingResultFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbar = remember { SnackbarHostState() }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -136,6 +143,12 @@ fun ProjectHomeScreen(
         val format = pendingExportFormat
         if (uri != null && format != null) viewModel.exportTo(uri, format)
         pendingExportFormat = null
+    }
+
+    val resultExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val format = pendingResultFormat
+        if (uri != null && format != null) viewModel.exportResultsTo(uri, format, pendingResultFor?.takeIf { it >= 0 })
+        pendingResultFormat = null
     }
 
     LaunchedEffect(viewModel) {
@@ -149,7 +162,7 @@ fun ProjectHomeScreen(
                         putExtra(Intent.EXTRA_STREAM, event.uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(send, "Udostępnij punkty"))
+                    context.startActivity(Intent.createChooser(send, event.title))
                 }
             }
         }
@@ -178,6 +191,11 @@ fun ProjectHomeScreen(
                     },
                     actions = {
                         IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Default.Settings, contentDescription = "Ustawienia projektu") }
+                        if (tab == ProjectTab.History && !history.isNullOrEmpty()) {
+                            IconButton(onClick = { resultExportFor = -1L }) {
+                                Icon(Icons.Default.Share, contentDescription = "Eksport wyników (CSV, PDF)")
+                            }
+                        }
                         if (tab == ProjectTab.Points) {
                             Box {
                                 IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Więcej") }
@@ -290,12 +308,20 @@ fun ProjectHomeScreen(
 
     pendingImport?.let { uriText ->
         val uri = android.net.Uri.parse(uriText)
+        val fileName = remember(uriText) { runCatching { context.contentResolver.query(uri, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null } }.getOrNull() }
+        var text by remember(uriText) { mutableStateOf<String?>(null) }
+        LaunchedEffect(uriText) {
+            text = viewModel.readImportFile(uri)
+            if (text == null) pendingImport = null
+        }
         ImportOptionsDialog(
-            fileName = remember(uriText) { runCatching { context.contentResolver.query(uri, null, null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(c.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) else null } }.getOrNull() },
+            fileName = fileName,
+            text = text,
+            precision = precision,
             onDismiss = { pendingImport = null },
             onConfirm = { order, policy ->
                 pendingImport = null
-                viewModel.importFile(uri, order, policy)
+                text?.let { viewModel.importText(it, fileName, order, policy) }
             },
         )
     }
@@ -342,6 +368,25 @@ fun ProjectHomeScreen(
             onDelete = {
                 openedCalculationId = null
                 viewModel.deleteCalculation(opened)
+            },
+            onExport = { resultExportFor = opened.id },
+        )
+    }
+
+    resultExportFor?.let { target ->
+        val single = target.takeIf { it >= 0 }
+        ResultExportDialog(
+            title = if (single != null) "Eksport obliczenia" else "Eksport wyników (${history?.size ?: 0})",
+            onDismiss = { resultExportFor = null },
+            onSaveAs = { format ->
+                resultExportFor = null
+                pendingResultFormat = format
+                pendingResultFor = target
+                resultExportLauncher.launch(viewModel.resultsFileName(format, single))
+            },
+            onShare = { format ->
+                resultExportFor = null
+                viewModel.shareResults(format, single)
             },
         )
     }

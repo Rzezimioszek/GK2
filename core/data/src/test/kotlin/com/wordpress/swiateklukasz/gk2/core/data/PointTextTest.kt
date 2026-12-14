@@ -1,5 +1,6 @@
 package com.wordpress.swiateklukasz.gk2.core.data
 
+import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnMapping
 import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnOrder
 import com.wordpress.swiateklukasz.gk2.core.data.io.ExportPoint
 import com.wordpress.swiateklukasz.gk2.core.data.io.GeoJsonExporter
@@ -156,5 +157,57 @@ class PointTextTest {
         val names = listOf("P10", "p2", "1000", "P2a", "100", "P1", "A", "P02")
         // „P02” i „p2” są naturalnie równe — remis rozstrzyga zwykłe porównanie znaków (stała kolejność).
         assertEquals(listOf("100", "1000", "A", "P1", "P02", "p2", "P2a", "P10"), names.sortedWith(NaturalOrder))
+    }
+
+    @Test
+    fun `nagłówek wyznacza kolumny w dowolnej kolejności - CSV z przecinkami, Y przed X, dodatkowe kolumny`() {
+        val parsed = PointTextParser.parse("Nazwa,Y,X,Z,Opis,Data\nP1,7512345.1,5812345.2,210.5,słup,2026-01-01\nP2,7512346,5812346,,,\n")
+        assertEquals(ColumnMapping(0, 2, 1, 3, 4), parsed.header)
+        val p = parsed.points[0]
+        assertEquals(5812345.2, p.x, 0.0)
+        assertEquals(7512345.1, p.y, 0.0)
+        assertEquals(210.5, p.h!!, 0.0)
+        assertEquals("słup", p.code)
+        assertNull(parsed.points[1].h)
+        assertNull(parsed.points[1].code)
+        assertTrue(parsed.issues.isEmpty())
+    }
+
+    @Test
+    fun `nagłówek z polskimi nazwami i jednostkami, kolejność nr Y X z wyboru jest ignorowana`() {
+        val parsed = PointTextParser.parse("Numer;X [m];Y [m];Wysokość [m]\n1;100,5;200,5;3,25\n", ColumnOrder.NUMBER_Y_X_H)
+        assertEquals("nr, X, Y, H", parsed.header!!.describe())
+        val p = parsed.points.single()
+        assertEquals(100.5, p.x, 0.0)
+        assertEquals(3.25, p.h!!, 0.0)
+    }
+
+    @Test
+    fun `pola w cudzysłowach - separator wewnątrz pola i podwójny cudzysłów`() {
+        val parsed = PointTextParser.parse("\"nr\";\"X\";\"Y\";\"kod\"\n\"P-1\";\"1000,5\";\"2000,25\";\"róg; \"\"A\"\"\"\n")
+        val p = parsed.points.single()
+        assertEquals("P-1", p.name)
+        assertEquals(1000.5, p.x, 0.0)
+        assertEquals("róg; \"A\"", p.code)
+        val comma = PointTextParser.parse("\"P2\",\"10,5\",\"20,5\"").points.single()
+        assertEquals(10.5, comma.x, 0.0)
+        assertEquals(20.5, comma.y, 0.0)
+    }
+
+    @Test
+    fun `nagłówek - błędna wartość i brak kolumny trafiają do raportu`() {
+        val parsed = PointTextParser.parse("nr,X,Y,H\n1,abc,2\n2,1\n3,1,2,x\n4,1,2,3\n")
+        assertEquals(listOf("4"), parsed.points.map { it.name })
+        assertEquals(
+            listOf(ParseIssueReason.INVALID_NUMBER, ParseIssueReason.TOO_FEW_COLUMNS, ParseIssueReason.INVALID_NUMBER),
+            parsed.issues.map { it.reason },
+        )
+    }
+
+    @Test
+    fun `nagłówek rozdzielany spacjami - kod ze spacjami na końcu`() {
+        val p = PointTextParser.parse("pkt Y X kod\n5 200 100 róg budynku\n").points.single()
+        assertEquals(100.0, p.x, 0.0)
+        assertEquals("róg budynku", p.code)
     }
 }

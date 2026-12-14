@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnOrder
+import com.wordpress.swiateklukasz.gk2.core.data.io.PointTextParser
+import com.wordpress.swiateklukasz.gk2.core.designsystem.theme.CoordinateTextStyle
+import com.wordpress.swiateklukasz.gk2.ui.formatFixed
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointExportFormat
 import com.wordpress.swiateklukasz.gk2.core.data.model.Point
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointDraft
@@ -230,29 +234,74 @@ fun PointEditorSheet(
 /** Pełna wartość do edycji — bez zaokrąglania do dokładności projektu (inaczej zapis bez zmian obcinałby cyfry). */
 internal fun editableNumber(value: Double): String = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
-/** Opcje importu wybranego pliku. */
+/**
+ * Opcje importu wybranego pliku TXT/CSV z podglądem: rozpoznane kolumny, liczba punktów
+ * i błędnych linii oraz pierwsze punkty — zanim cokolwiek trafi do projektu.
+ * [text] — treść pliku (null w trakcie wczytywania).
+ */
 @Composable
-fun ImportOptionsDialog(fileName: String?, onDismiss: () -> Unit, onConfirm: (ColumnOrder, ImportConflictPolicy) -> Unit) {
+fun ImportOptionsDialog(
+    fileName: String?,
+    text: String?,
+    precision: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (ColumnOrder, ImportConflictPolicy) -> Unit,
+) {
     var order by rememberSaveable { mutableStateOf(ColumnOrder.NUMBER_X_Y_H) }
     var policy by rememberSaveable { mutableStateOf(ImportConflictPolicy.SKIP) }
+    val parsed = remember(text, order) { text?.let { PointTextParser.parse(it, order) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Import punktów") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fileName?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                Text("Kolejność kolumn", style = MaterialTheme.typography.labelLarge)
-                ChoiceRow(listOf(ColumnOrder.NUMBER_X_Y_H to "nr X Y H", ColumnOrder.NUMBER_Y_X_H to "nr Y X H"), order, { order = it })
+                if (parsed == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(Modifier.padding(4.dp))
+                        Text("Wczytywanie pliku…")
+                    }
+                    return@Column
+                }
+                val header = parsed.header
+                if (header != null) {
+                    Text("Kolumny z nagłówka: ${header.describe()}", style = MaterialTheme.typography.labelLarge)
+                } else {
+                    Text("Kolejność kolumn", style = MaterialTheme.typography.labelLarge)
+                    ChoiceRow(listOf(ColumnOrder.NUMBER_X_Y_H to "nr X Y H", ColumnOrder.NUMBER_Y_X_H to "nr Y X H"), order, { order = it })
+                }
                 Text("Gdy numer już istnieje", style = MaterialTheme.typography.labelLarge)
                 ChoiceRow(listOf(ImportConflictPolicy.SKIP to "Pomiń", ImportConflictPolicy.OVERWRITE to "Nadpisz"), policy, { policy = it })
+                HorizontalDivider()
+                Text("Podgląd: ${pointsCount(parsed.points.size)}", style = MaterialTheme.typography.labelLarge)
+                parsed.points.take(5).forEach { p ->
+                    Text(
+                        listOfNotNull(
+                            p.name, formatFixed(p.x, precision), formatFixed(p.y, precision),
+                            p.h?.let { formatFixed(it, precision) }, p.code,
+                        ).joinToString("  "),
+                        style = CoordinateTextStyle.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize),
+                        maxLines = 2,
+                    )
+                }
+                if (parsed.points.size > 5) Text("…", style = MaterialTheme.typography.bodySmall)
+                if (parsed.issues.isNotEmpty()) {
+                    Text("Linie z błędami: ${parsed.issues.size}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    parsed.issues.take(3).forEach {
+                        Text("linia ${it.lineNumber}: ${it.reason.message()}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 Text(
-                    "Separatory: spacja, tabulator, średnik lub przecinek; przecinek dziesiętny jest rozpoznawany.",
+                    "TXT i CSV: separator spacja, tabulator, średnik lub przecinek; przecinek dziesiętny, pola w cudzysłowach " +
+                        "i nagłówek z nazwami kolumn (np. „Nazwa;Y;X;Z;Opis”) są rozpoznawane.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(order, policy) }) { Text("Importuj") } },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(order, policy) }, enabled = !parsed?.points.isNullOrEmpty()) { Text("Importuj") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
     )
 }

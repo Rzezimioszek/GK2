@@ -33,12 +33,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ReportContext
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ResultCsv
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ResultExportFormat
+import com.wordpress.swiateklukasz.gk2.feature.history.export.ResultPdf
 
 /** Zdarzenia jednorazowe dla ekranu projektu. */
 sealed interface ProjectEvent {
     data class Message(val text: String) : ProjectEvent
     data class ImportFinished(val fileName: String?, val report: ImportReport) : ProjectEvent
-    data class Share(val uri: Uri, val mimeType: String) : ProjectEvent
+    data class Share(val uri: Uri, val mimeType: String, val title: String = "Udostępnij punkty") : ProjectEvent
 }
 
 @HiltViewModel(assistedFactory = ProjectViewModel.Factory::class)
@@ -91,14 +97,17 @@ class ProjectViewModel @AssistedInject constructor(
         }
     }
 
-    fun importFile(uri: Uri, order: ColumnOrder, policy: ImportConflictPolicy) {
+    /** Treść pliku do podglądu importu; null (z komunikatem), gdy nie da się go odczytać. */
+    suspend fun readImportFile(uri: Uri): String? =
+        runCatching { files.readText(uri) }
+            .onFailure { _events.send(ProjectEvent.Message("Nie udało się wczytać pliku: ${it.message ?: "nieznany błąd"}")) }
+            .getOrNull()
+
+    fun importText(text: String, fileName: String?, order: ColumnOrder, policy: ImportConflictPolicy) {
         viewModelScope.launch {
-            val result = runCatching {
-                val text = files.readText(uri)
-                points.importText(projectId, text, order, policy)
-            }
-            result.onSuccess { _events.send(ProjectEvent.ImportFinished(files.displayName(uri), it)) }
-            result.onFailure { _events.send(ProjectEvent.Message("Nie udało się wczytać pliku: ${it.message ?: "nieznany błąd"}")) }
+            runCatching { points.importText(projectId, text, order, policy) }
+                .onSuccess { _events.send(ProjectEvent.ImportFinished(fileName, it)) }
+                .onFailure { _events.send(ProjectEvent.Message("Import nie powiódł się: ${it.message ?: "nieznany błąd"}")) }
         }
     }
 
@@ -131,6 +140,51 @@ class ProjectViewModel @AssistedInject constructor(
             projectId, format, decimals = project.value?.precision ?: 3,
             coordinateSystem = project.value?.coordinateSystem,
         )
+
+    /** Obliczenia do eksportu: jedno ([calculationId]) albo cała historia (od najstarszego). */
+    private fun calculationsFor(calculationId: Long?): List<Calculation> {
+        val all = history.value.orEmpty()
+        return if (calculationId != null) all.filter { it.id == calculationId } else all.sortedBy { it.createdAt }
+    }
+
+    private suspend fun resultBytes(format: ResultExportFormat, calculationId: Long?): ByteArray {
+        val p = project.value ?: error("Brak projektu")
+        val context = ReportContext(
+            projectName = p.name,
+            coordinateSystem = p.coordinateSystem?.label ?: "układ lokalny",
+            unit = p.angleUnit,
+            precision = p.precision,
+            generatedAt = System.currentTimeMillis(),
+        )
+        val list = calculationsFor(calculationId)
+        return withContext(Dispatchers.Default) {
+            when (format) {
+                ResultExportFormat.CSV -> ResultCsv.build(context, list).toByteArray(Charsets.UTF_8)
+                ResultExportFormat.PDF -> ResultPdf.build(context, list)
+            }
+        }
+    }
+
+    fun resultsFileName(format: ResultExportFormat, calculationId: Long?): String {
+        val base = (project.value?.name ?: "wyniki").replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifEmpty { "wyniki" }
+        val suffix = if (calculationId != null) "_obliczenie_$calculationId" else "_wyniki"
+        return "$base$suffix.${format.extension}"
+    }
+
+    fun exportResultsTo(uri: Uri, format: ResultExportFormat, calculationId: Long?) {
+        viewModelScope.launch {
+            val result = runCatching { files.writeBytes(uri, resultBytes(format, calculationId)) }
+            _events.send(ProjectEvent.Message(if (result.isSuccess) "Zapisano wyniki (${format.name})" else "Nie udało się zapisać pliku"))
+        }
+    }
+
+    fun shareResults(format: ResultExportFormat, calculationId: Long?) {
+        viewModelScope.launch {
+            runCatching { files.shareableFile(resultsFileName(format, calculationId), resultBytes(format, calculationId)) }
+                .onSuccess { _events.send(ProjectEvent.Share(it, format.mimeType, "Udostępnij wyniki")) }
+                .onFailure { _events.send(ProjectEvent.Message("Nie udało się przygotować pliku")) }
+        }
+    }
 
     fun updateSettings(name: String, unit: AngleUnit, precision: Int, coordinateSystem: CoordinateSystem?) {
         viewModelScope.launch { projects.updateSettings(projectId, name, unit, precision, coordinateSystem) }

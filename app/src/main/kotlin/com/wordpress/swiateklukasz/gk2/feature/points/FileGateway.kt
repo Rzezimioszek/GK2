@@ -29,11 +29,18 @@ class FileGateway @Inject constructor(@ApplicationContext private val context: C
             ?: error("Nie można zapisać pliku")
     }
 
+    suspend fun writeBytes(uri: Uri, bytes: ByteArray) = withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+            ?: error("Nie można zapisać pliku")
+    }
+
     /** Zapisuje tekst w pamięci podręcznej i zwraca adres content:// do udostępnienia innym aplikacjom. */
-    suspend fun shareableFile(fileName: String, text: String): Uri = withContext(Dispatchers.IO) {
+    suspend fun shareableFile(fileName: String, text: String): Uri = shareableFile(fileName, text.toByteArray(Charsets.UTF_8))
+
+    suspend fun shareableFile(fileName: String, bytes: ByteArray): Uri = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // tylko ostatni eksport
-        val file = File(dir, fileName).apply { writeText(text, Charsets.UTF_8) }
+        val file = File(dir, fileName).apply { writeBytes(bytes) }
         FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     }
 

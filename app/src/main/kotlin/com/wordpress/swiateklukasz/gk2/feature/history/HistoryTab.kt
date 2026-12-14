@@ -6,6 +6,7 @@ import com.wordpress.swiateklukasz.gk2.feature.calc.help.calculatorType
 import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.SketchCard
 import com.wordpress.swiateklukasz.gk2.feature.calc.sketch.buildSketch
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,6 +100,7 @@ fun HistoryDetailSheet(
     onDismiss: () -> Unit,
     onVerify: (onResult: (Boolean) -> Unit) -> Unit,
     onDelete: () -> Unit,
+    onExport: () -> Unit = {},
 ) {
     var verified by rememberSaveable(calculation.id) { mutableStateOf<Boolean?>(null) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
@@ -129,9 +131,15 @@ fun HistoryDetailSheet(
                     color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
             }
-            OutlinedButton(onClick = { showHelp = true }) {
-                Icon(Icons.Outlined.Info, contentDescription = null)
-                Text(" Objaśnienie obliczenia")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { showHelp = true }) {
+                    Icon(Icons.Outlined.Info, contentDescription = null)
+                    Text(" Objaśnienie")
+                }
+                OutlinedButton(onClick = onExport) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Text(" Eksport CSV / PDF")
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onVerify { verified = it } }) {

@@ -84,47 +84,67 @@ fun describeResidual(r: ResidualRow, unit: AngleUnit, precision: Int): String = 
     ResidualKind.COORDINATES -> "V_X ${formatFixed(r.value, precision)}  V_Y ${formatFixed(r.value2 ?: 0.0, precision)}"
 }
 
-@Composable
-fun OutputView(output: CalculationOutput, unit: AngleUnit, precision: Int) {
-    ResultCard("Wynik") {
-        output.points.forEach { p ->
-            ResultRow("${p.name}  X", formatFixed(p.x, precision))
-            ResultRow("${p.name}  Y", formatFixed(p.y, precision))
-        }
-        output.heights.forEach { (name, h) ->
-            val error = output.heightErrors[name]?.let { "  ±${formatFixed(it * 1000, 1)} mm" } ?: ""
-            ResultRow("$name  H", formatFixed(h, precision) + error)
-        }
-        describeValues(output.values, unit, precision).forEach { (label, value) -> ResultRow(label, value) }
-    }
-    if (output.accuracies.isNotEmpty()) {
-        ResultCard("Dokładność punktów") {
-            output.accuracies.forEach { a ->
-                ResultRow("${a.name}  m_x / m_y", "${formatFixed(a.mx, precision)} / ${formatFixed(a.my, precision)} m")
-                ResultRow("${a.name}  m_P", "${formatFixed(a.mp, precision)} m")
-                ResultRow(
-                    "${a.name}  elipsa a / b",
-                    "${formatFixed(a.semiMajor, precision)} / ${formatFixed(a.semiMinor, precision)} m",
-                )
-                ResultRow("${a.name}  azymut osi a", formatAngle(Angle(a.azimuthRadians), unit))
+/** Wiersz raportu: etykieta i wartość albo nagłówek grupy (np. stanowisko tyczenia). */
+data class ReportRow(val label: String, val value: String = "", val heading: Boolean = false)
+
+/** Sekcja raportu wyniku — wspólna dla ekranu, eksportu CSV i PDF. */
+data class ReportSection(val title: String, val rows: List<ReportRow>)
+
+/** Wynik obliczenia jako sekcje: wynik główny, dokładność, poprawki, miary tyczenia. */
+fun describeOutput(output: CalculationOutput, unit: AngleUnit, precision: Int): List<ReportSection> {
+    val sections = mutableListOf<ReportSection>()
+    sections += ReportSection(
+        "Wynik",
+        buildList {
+            output.points.forEach { p ->
+                add(ReportRow("${p.name}  X", formatFixed(p.x, precision)))
+                add(ReportRow("${p.name}  Y", formatFixed(p.y, precision)))
             }
-        }
+            output.heights.forEach { (name, h) ->
+                val error = output.heightErrors[name]?.let { "  ±${formatFixed(it * 1000, 1)} mm" } ?: ""
+                add(ReportRow("$name  H", formatFixed(h, precision) + error))
+            }
+            describeValues(output.values, unit, precision).forEach { (label, value) -> add(ReportRow(label, value)) }
+        },
+    )
+    if (output.accuracies.isNotEmpty()) {
+        sections += ReportSection(
+            "Dokładność punktów",
+            output.accuracies.flatMap { a ->
+                listOf(
+                    ReportRow("${a.name}  m_x / m_y", "${formatFixed(a.mx, precision)} / ${formatFixed(a.my, precision)} m"),
+                    ReportRow("${a.name}  m_P", "${formatFixed(a.mp, precision)} m"),
+                    ReportRow("${a.name}  elipsa a / b", "${formatFixed(a.semiMajor, precision)} / ${formatFixed(a.semiMinor, precision)} m"),
+                    ReportRow("${a.name}  azymut osi a", formatAngle(Angle(a.azimuthRadians), unit)),
+                )
+            },
+        )
     }
     if (output.residuals.isNotEmpty()) {
-        ResultCard("Poprawki") {
-            output.residuals.forEach { r -> ResultRow(r.label, describeResidual(r, unit, precision)) }
-        }
+        sections += ReportSection("Poprawki", output.residuals.map { r -> ReportRow(r.label, describeResidual(r, unit, precision)) })
     }
     if (output.stakeout.isNotEmpty()) {
-        ResultCard("Miary do tyczenia (biegunowo)") {
-            output.stakeout.groupBy { it.station to it.reference }.forEach { (key, rows) ->
-                Text(
-                    "Stanowisko ${key.first}, nawiązanie na ${key.second}",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                rows.forEach { r ->
-                    ResultRow(r.name, "${formatAngle(Angle(r.angleRadians), unit)}  ${formatFixed(r.distance, precision)} m")
+        sections += ReportSection(
+            "Miary do tyczenia (biegunowo)",
+            output.stakeout.groupBy { it.station to it.reference }.flatMap { (key, rows) ->
+                listOf(ReportRow("Stanowisko ${key.first}, nawiązanie na ${key.second}", heading = true)) +
+                    rows.map { r -> ReportRow(r.name, "${formatAngle(Angle(r.angleRadians), unit)}  ${formatFixed(r.distance, precision)} m") }
+            },
+        )
+    }
+    return sections
+}
+
+@Composable
+fun OutputView(output: CalculationOutput, unit: AngleUnit, precision: Int) {
+    describeOutput(output, unit, precision).forEach { section ->
+        if (section.rows.isEmpty()) return@forEach
+        ResultCard(section.title) {
+            section.rows.forEach { row ->
+                if (row.heading) {
+                    Text(row.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                } else {
+                    ResultRow(row.label, row.value)
                 }
             }
         }
