@@ -18,6 +18,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.model.PointDraft
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointError
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointResult
 import com.wordpress.swiateklukasz.gk2.core.data.model.validate
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -140,7 +141,7 @@ class PointRepository @Inject constructor(
         format: PointExportFormat,
         decimals: Int,
         ids: Set<Long>? = null,
-        epsg: Int? = null,
+        coordinateSystem: CoordinateSystem? = null,
     ): String {
         val points = getPoints(projectId)
             .filter { ids == null || it.id in ids }
@@ -148,7 +149,7 @@ class PointRepository @Inject constructor(
         return when (format) {
             PointExportFormat.TXT -> PointTextExporter.txt(points, decimals)
             PointExportFormat.CSV -> PointTextExporter.csv(points, decimals)
-            PointExportFormat.GEOJSON -> GeoJsonExporter.export(points, decimals, epsg)
+            PointExportFormat.GEOJSON -> GeoJsonExporter.export(points, decimals, coordinateSystem)
         }
     }
 

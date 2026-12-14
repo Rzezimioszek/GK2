@@ -117,7 +117,7 @@ enum class PointExportFormat(val extension: String, val mimeType: String) {
     /** Nagłówek + średniki, przecinek dziesiętny — otwiera się poprawnie w polskim Excelu. */
     CSV("csv", "text/csv"),
 
-    /** GeoJSON (FeatureCollection punktów). */
+    /** GeoJSON (FeatureCollection punktów; WGS84, gdy projekt ma układ państwowy). */
     GEOJSON("geojson", "application/geo+json"),
 }
 

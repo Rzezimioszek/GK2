@@ -1,6 +1,7 @@
 package com.wordpress.swiateklukasz.gk2.core.data.model
 
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 
 /** Projekt obliczeniowy (model używany przez UI). */
 data class Project(
@@ -10,4 +11,6 @@ data class Project(
     val precision: Int,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Układ współrzędnych projektu; null — lokalny (bez odniesienia do mapy). */
+    val coordinateSystem: CoordinateSystem? = null,
 )

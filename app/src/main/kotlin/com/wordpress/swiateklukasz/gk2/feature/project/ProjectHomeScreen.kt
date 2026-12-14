@@ -16,8 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
@@ -34,6 +36,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -49,6 +52,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,6 +66,8 @@ import com.wordpress.swiateklukasz.gk2.core.data.model.Calculation
 import com.wordpress.swiateklukasz.gk2.core.data.model.Project
 import com.wordpress.swiateklukasz.gk2.core.data.repository.ImportReport
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
+import com.wordpress.swiateklukasz.gk2.core.geodesy.Coordinates
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import com.wordpress.swiateklukasz.gk2.feature.calc.CalculatorType
 import com.wordpress.swiateklukasz.gk2.feature.calc.CalculatorsTab
 import com.wordpress.swiateklukasz.gk2.feature.calc.nextName
@@ -71,6 +78,7 @@ import com.wordpress.swiateklukasz.gk2.feature.points.ImportOptionsDialog
 import com.wordpress.swiateklukasz.gk2.feature.points.ImportReportDialog
 import com.wordpress.swiateklukasz.gk2.feature.points.PointEditorSheet
 import com.wordpress.swiateklukasz.gk2.feature.points.PointsTab
+import com.wordpress.swiateklukasz.gk2.feature.map.MapTab
 import com.wordpress.swiateklukasz.gk2.feature.sketch.SketchTab
 import com.wordpress.swiateklukasz.gk2.ui.components.ChoiceRow
 import com.wordpress.swiateklukasz.gk2.ui.displayName
@@ -78,6 +86,7 @@ import com.wordpress.swiateklukasz.gk2.ui.displayName
 enum class ProjectTab(val label: String, val icon: ImageVector) {
     Points("Punkty", Icons.Default.Place),
     Calculations("Obliczenia", Icons.Default.Build),
+    Map("Mapa", Icons.Default.LocationOn),
     Sketch("Szkic", Icons.AutoMirrored.Filled.List),
     History("Historia", Icons.Default.DateRange),
 }
@@ -155,7 +164,7 @@ fun ProjectHomeScreen(
                         Column {
                             Text(project?.name ?: initialName, maxLines = 1)
                             Text(
-                                "Kąty: ${unit.displayName} · dokładność ${precision} miejsca",
+                                (project?.coordinateSystem?.label ?: "układ lokalny") + " · kąty: ${unit.displayName}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -238,6 +247,9 @@ fun ProjectHomeScreen(
                                 contentPadding = inner,
                             )
                             ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner)
+                            ProjectTab.Map -> Box(Modifier.padding(inner)) {
+                                MapTab(allPoints.orEmpty(), project?.coordinateSystem, precision) { settingsOpen = true }
+                            }
                             ProjectTab.Sketch -> Box(Modifier.padding(inner)) { SketchTab(allPoints.orEmpty()) }
                             ProjectTab.History -> HistoryTab(history, { openedCalculationId = it.id }, inner)
                         }
@@ -293,8 +305,14 @@ fun ProjectHomeScreen(
 
     val current = project
     if (settingsOpen && current != null) {
-        ProjectSettingsDialog(current, onDismiss = { settingsOpen = false }) { name, newUnit, newPrecision ->
-            viewModel.updateSettings(name, newUnit, newPrecision)
+        ProjectSettingsDialog(
+            current,
+            suggestedSystem = remember(allPoints) {
+                CoordinateSystem.guess(allPoints.orEmpty().map { Coordinates(it.x, it.y) })
+            },
+            onDismiss = { settingsOpen = false },
+        ) { name, newUnit, newPrecision, system ->
+            viewModel.updateSettings(name, newUnit, newPrecision, system)
             settingsOpen = false
         }
     }
@@ -316,23 +334,60 @@ fun ProjectHomeScreen(
 }
 
 @Composable
-fun ProjectSettingsDialog(project: Project, onDismiss: () -> Unit, onSave: (String, AngleUnit, Int) -> Unit) {
+fun ProjectSettingsDialog(
+    project: Project,
+    suggestedSystem: CoordinateSystem?,
+    onDismiss: () -> Unit,
+    onSave: (String, AngleUnit, Int, CoordinateSystem?) -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(project.name) }
     var unit by rememberSaveable { mutableStateOf(project.angleUnit) }
     var precision by rememberSaveable { mutableIntStateOf(project.precision) }
+    var system by rememberSaveable { mutableStateOf(project.coordinateSystem) }
+    var systemMenu by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ustawienia projektu") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nazwa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("Jednostka kątów", style = MaterialTheme.typography.labelLarge)
                 ChoiceRow(AngleUnit.entries.map { it to it.displayName }, unit, { unit = it })
                 Text("Miejsca po przecinku (współrzędne, długości)", style = MaterialTheme.typography.labelLarge)
                 ChoiceRow((0..4).map { it to it.toString() }, precision.coerceIn(0, 4), { precision = it })
+                Text("Układ współrzędnych", style = MaterialTheme.typography.labelLarge)
+                Box {
+                    OutlinedButton(onClick = { systemMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(system?.label ?: "Lokalny (bez mapy)", Modifier.weight(1f))
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    }
+                    DropdownMenu(expanded = systemMenu, onDismissRequest = { systemMenu = false }) {
+                        (listOf<CoordinateSystem?>(null) + CoordinateSystem.entries).forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option?.label ?: "Lokalny (bez mapy)") },
+                                onClick = {
+                                    system = option
+                                    systemMenu = false
+                                },
+                            )
+                        }
+                    }
+                }
+                if (suggestedSystem != null && suggestedSystem != system) {
+                    TextButton(onClick = { system = suggestedSystem }) {
+                        Text("Współrzędne punktów pasują do: ${suggestedSystem.label} — ustaw")
+                    }
+                }
+                Text(
+                    "Układ służy do mapy i eksportu GeoJSON (WGS84). Nie zmienia współrzędnych punktów.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name, unit, precision) }, enabled = name.isNotBlank()) { Text("Zapisz") } },
+        confirmButton = {
+            TextButton(onClick = { onSave(name, unit, precision, system) }, enabled = name.isNotBlank()) { Text("Zapisz") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
     )
 }

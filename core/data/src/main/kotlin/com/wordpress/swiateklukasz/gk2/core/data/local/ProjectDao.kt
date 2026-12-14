@@ -19,8 +19,11 @@ interface ProjectDao {
     @Insert
     suspend fun insert(project: ProjectEntity): Long
 
-    @Query("UPDATE projects SET name = :name, angleUnit = :angleUnit, precision = :precision, updatedAt = :now WHERE id = :id")
-    suspend fun updateSettings(id: Long, name: String, angleUnit: String, precision: Int, now: Long): Int
+    @Query(
+        "UPDATE projects SET name = :name, angleUnit = :angleUnit, precision = :precision, " +
+            "coordinateSystemEpsg = :epsg, updatedAt = :now WHERE id = :id",
+    )
+    suspend fun updateSettings(id: Long, name: String, angleUnit: String, precision: Int, epsg: Int?, now: Long): Int
 
     /** Każda zmiana punktów/obliczeń podbija projekt na górę listy. */
     @Query("UPDATE projects SET updatedAt = :now WHERE id = :id")

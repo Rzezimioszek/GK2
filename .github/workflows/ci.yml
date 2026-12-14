@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, rebuild]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Testy i build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # SDK z zaakceptowanymi licencjami — AGP sam dociągnie platformę android-37.2.
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle (cache + weryfikacja wrappera)
+        uses: gradle/actions/setup-gradle@v4
+
+      # Testy rdzenia (JVM), warstwy danych i UI (Robolectric) oraz build debug i release (R8).
+      - name: Testy i build
+        run: ./gradlew test assembleDebug assembleRelease --stacktrace
+
+      - name: Raporty testów
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raporty-testow
+          path: '**/build/reports/tests/'
+          retention-days: 7
+
+      - name: APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: gk2-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14

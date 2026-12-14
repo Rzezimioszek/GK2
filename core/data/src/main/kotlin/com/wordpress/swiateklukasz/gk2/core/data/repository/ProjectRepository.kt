@@ -6,6 +6,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.local.ProjectEntity
 import com.wordpress.swiateklukasz.gk2.core.data.local.toModel
 import com.wordpress.swiateklukasz.gk2.core.data.model.Project
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -36,9 +37,25 @@ class ProjectRepository @Inject constructor(
         )
     }
 
-    /** Zmiana nazwy i ustawień (jednostka kątów, liczba miejsc po przecinku 0–6). @return false, gdy brak projektu. */
-    suspend fun updateSettings(id: Long, name: String, angleUnit: AngleUnit, precision: Int): Boolean =
-        projectDao.updateSettings(id, name.trim(), angleUnit.name, precision.coerceIn(0, 6), clock.now()) > 0
+    /**
+     * Zmiana nazwy i ustawień (jednostka kątów, liczba miejsc po przecinku 0–6, układ współrzędnych).
+     * @return false, gdy brak projektu.
+     */
+    suspend fun updateSettings(
+        id: Long,
+        name: String,
+        angleUnit: AngleUnit,
+        precision: Int,
+        coordinateSystem: CoordinateSystem?,
+    ): Boolean = projectDao.updateSettings(
+        id, name.trim(), angleUnit.name, precision.coerceIn(0, 6), coordinateSystem?.epsg, clock.now(),
+    ) > 0
+
+    /** Jak wyżej, bez zmiany układu współrzędnych. */
+    suspend fun updateSettings(id: Long, name: String, angleUnit: AngleUnit, precision: Int): Boolean {
+        val current = getProject(id) ?: return false
+        return updateSettings(id, name, angleUnit, precision, current.coordinateSystem)
+    }
 
     /** Usuwa projekt razem z punktami i historią obliczeń (kaskada w bazie). */
     suspend fun deleteProject(id: Long) = projectDao.delete(id)

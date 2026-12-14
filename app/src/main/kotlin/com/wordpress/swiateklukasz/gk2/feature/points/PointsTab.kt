@@ -301,7 +301,7 @@ fun ExportDialog(
                 listOf(
                     PointExportFormat.TXT to "TXT — „nr X Y H kod” (programy geodezyjne)",
                     PointExportFormat.CSV to "CSV — średniki, przecinek dziesiętny (Excel)",
-                    PointExportFormat.GEOJSON to "GeoJSON — GIS (współrzędne płaskie Y, X)",
+                    PointExportFormat.GEOJSON to "GeoJSON — GIS (WGS84, gdy projekt ma układ PL-2000/PL-1992)",
                 ).forEach { (value, label) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -41,6 +41,7 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Funkcje: `azimuthAndDistance`, `horizontalAngle`, `polarPoint`, `polarPointFromReference`, `orthogonalPoint`, `lineOffsets`, `pointOnLine`, `orthogonalSurvey` (linia pomiarowa z miarą końcową), `lineIntersection`, `linearIntersection`, `angularIntersection`, `resection`, `openTraverse` (ciąg otwarty dwustronnie nawiązany, wyrównanie przybliżone), `polygonMeasures`.
 - Wyrównanie (metoda pośrednicząca): `linearLeastSquares`, `weightedMean`, `adjustLevelingNetwork` (sieć niwelacyjna), `adjustNetwork` (sieć pozioma: kąty, kierunki z niewiadomą orientacyjną, azymuty, długości; punkty stałe lub częściowo stałe) z oceną dokładności i elipsą błędów (`errorEllipse`), `helmertTransformation`.
 - Geodezja inżynieryjna: `polarStakeout` (miary biegunowe), `requiredSeriesCount`, `angularStakeoutShift`, `stakeoutCorrection` (poprawki trasowania), `circularCurve`, `Clothoid`/`clothoidElements`/`transitionCurve` (trasa z symetrycznymi klotoidami), `stationHeightFromBenchmark`/`gradeLineHeight`/`zenithAngleForHeight` (linia o zadanym spadku), `fitPlane` i `gridEarthworks` (niwelacja siatkowa, bilans mas).
+- Układy państwowe: `CoordinateSystem` — PL-2000 strefy 5–8 (EPSG 2176–2179) i PL-1992 (EPSG 2180), przeliczenie ↔ WGS84 (szeregi Krügera 6. rzędu, zgodność z PROJ do 0,1 mm), wykrywanie układu ze współrzędnych. ETRF2000 utożsamiony z WGS84 (różnica < 1 m — do mapy, nie do transformacji między realizacjami).
 - Konwencje: azymuty i kąty w prawo od Północy; domiar i strona (`Side`) liczone patrząc z A na B, dodatni domiar = w prawo.
 - Testy obejmują przykłady liczbowe z podręcznika A. Jagielski, „Geodezja I” (rozdz. 8: tab. 8.2, rys. 8.15) oraz porównanie z jego wzorami w symbolice Hausbrandta, a także przykłady ze skryptu T. Gargula „Rachunek wyrównawczy. Przykłady opracowania ćwiczeń” (2005) — rozbieżności z wydrukiem są opisane w testach.
 
@@ -60,6 +61,16 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Obliczenia: wspólny `CalculatorScaffold` — formularz, wynik liczony na bieżąco, zapis punktów i wpisu w historii; na szerokim ekranie formularz i wynik obok siebie. Kąty w jednostce projektu, także zapisem „54 26 55” (° ′ ″) i „245 57 20” (g c cc).
 - Historia: dane wejściowe i wyniki zapisu, „Przelicz ponownie” (kontrola zapisu), usuwanie.
 - Szkic: punkty w układzie X = północ w górę, przesuwanie i powiększanie, podziałka.
+
+## Mapa
+
+- Karta Mapa w projekcie z ustawionym układem (PL-2000/PL-1992): punkty z etykietami na podkładzie OpenFreeMap (dane © OpenStreetMap) lub ortofotomapie GUGiK, nakładka działek ewidencyjnych (KIEG, GUGiK), karta punktu z X/Y i φ/λ. Silnik: MapLibre Android, bez kluczy API.
+- Adresy usług w `feature/map/MapStyles.kt` (`MapSources`). Mapa wymaga internetu; reszta aplikacji działa offline.
+- Eksport GeoJSON w projekcie z układem: WGS84 zgodnie z RFC 7946 (+ oryginalne X/Y i EPSG we właściwościach).
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`): testy wszystkich modułów oraz build debug i release przy każdym pushu na `main`/`master`/`rebuild` i przy pull requestach; APK debug jako artefakt.
 
 ## Zasady
 

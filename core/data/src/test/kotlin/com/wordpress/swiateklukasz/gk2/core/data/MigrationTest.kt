@@ -42,6 +42,42 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migracja 2 do 3 dodaje układ współrzędnych (NULL = lokalny), punkty zostają`() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO projects (id, name, angleUnit, precision, createdAt, updatedAt) VALUES (1, 'P', 'GRAD', 3, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO points (projectId, name, x, y, h, code, isControl, origin, createdAt, updatedAt) " +
+                    "VALUES (1, '1', 5812345.678, 7512345.678, NULL, NULL, 0, 'MANUAL', 1, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT coordinateSystemEpsg FROM projects WHERE id = 1").use { c ->
+                c.moveToFirst()
+                assertEquals(true, c.isNull(0))
+            }
+            db.query("SELECT x FROM points").use { c ->
+                c.moveToFirst()
+                assertEquals(5812345.678, c.getDouble(0), 0.0)
+            }
+        }
+    }
+
+    @Test
+    fun `migracja 1 do 3 po kolei`() {
+        helper.createDatabase(DB, 1).use { db ->
+            db.execSQL("INSERT INTO projects (id, name, angleUnit, precision, createdAt, updatedAt) VALUES (5, 'Stary', 'GRAD', 3, 1, 1)")
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT name FROM projects WHERE id = 5").use { c ->
+                c.moveToFirst()
+                assertEquals("Stary", c.getString(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

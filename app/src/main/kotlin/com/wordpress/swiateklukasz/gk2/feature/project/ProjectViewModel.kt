@@ -16,6 +16,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.repository.ImportReport
 import com.wordpress.swiateklukasz.gk2.core.data.repository.PointRepository
 import com.wordpress.swiateklukasz.gk2.core.data.repository.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import com.wordpress.swiateklukasz.gk2.feature.points.FileGateway
 import com.wordpress.swiateklukasz.gk2.ui.components.filterPoints
 import com.wordpress.swiateklukasz.gk2.ui.pointsCount
@@ -126,10 +127,13 @@ class ProjectViewModel @AssistedInject constructor(
     }
 
     private suspend fun exportText(format: PointExportFormat): String =
-        points.export(projectId, format, decimals = project.value?.precision ?: 3)
+        points.export(
+            projectId, format, decimals = project.value?.precision ?: 3,
+            coordinateSystem = project.value?.coordinateSystem,
+        )
 
-    fun updateSettings(name: String, unit: AngleUnit, precision: Int) {
-        viewModelScope.launch { projects.updateSettings(projectId, name, unit, precision) }
+    fun updateSettings(name: String, unit: AngleUnit, precision: Int, coordinateSystem: CoordinateSystem?) {
+        viewModelScope.launch { projects.updateSettings(projectId, name, unit, precision, coordinateSystem) }
     }
 
     fun deleteCalculation(calculation: Calculation) {

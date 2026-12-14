@@ -16,6 +16,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.repository.PointRepository
 import com.wordpress.swiateklukasz.gk2.core.data.repository.ProjectRepository
 import com.wordpress.swiateklukasz.gk2.core.geodesy.Angle
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import com.wordpress.swiateklukasz.gk2.core.geodesy.GeodesyError
 import com.wordpress.swiateklukasz.gk2.core.geodesy.Side
 import kotlinx.coroutines.flow.first
@@ -130,6 +131,15 @@ class RepositoryTest {
         assertEquals(AngleUnit.DEG, p.angleUnit)
         assertEquals(6, p.precision) // przycięte do 0–6
         assertFalse(projects.updateSettings(999, "x", AngleUnit.GRAD, 3))
+        assertNull(p.coordinateSystem) // domyślnie układ lokalny
+
+        projects.updateSettings(projectId, "Nowa nazwa", AngleUnit.DEG, 3, CoordinateSystem.PL2000_7)
+        assertEquals(CoordinateSystem.PL2000_7, projects.getProject(projectId)!!.coordinateSystem)
+        // Bez podania układu zostaje dotychczasowy.
+        projects.updateSettings(projectId, "Inna", AngleUnit.GRAD, 2)
+        assertEquals(CoordinateSystem.PL2000_7, projects.getProject(projectId)!!.coordinateSystem)
+        projects.updateSettings(projectId, "Inna", AngleUnit.GRAD, 2, coordinateSystem = null)
+        assertNull(projects.getProject(projectId)!!.coordinateSystem)
     }
 
     @Test

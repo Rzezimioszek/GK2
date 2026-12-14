@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.io.PointTextExporter
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointTextParser
 import com.wordpress.swiateklukasz.gk2.core.data.model.NaturalOrder
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointOrigin
+import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -123,19 +124,31 @@ class PointTextTest {
     }
 
     @Test
-    fun `eksport GeoJSON - współrzędne płaskie jako Y, X, H i układ EPSG`() {
-        val json = Json.parseToJsonElement(GeoJsonExporter.export(sample, 3, epsg = 2177)).jsonObject
+    fun `eksport GeoJSON w układzie lokalnym - współrzędne płaskie jako Y, X, H`() {
+        val json = Json.parseToJsonElement(GeoJsonExporter.export(sample, 3)).jsonObject
         assertEquals("FeatureCollection", json.getValue("type").jsonPrimitive.content)
-        assertEquals(
-            "urn:ogc:def:crs:EPSG::2177",
-            json.getValue("crs").jsonObject.getValue("properties").jsonObject.getValue("name").jsonPrimitive.content,
-        )
+        assertNull(json["crs"])
         val features = json.getValue("features").jsonArray
         val first = features[0].jsonObject
         val coords = first.getValue("geometry").jsonObject.getValue("coordinates").jsonArray.map { it.jsonPrimitive.double }
         assertEquals(listOf(7512345.123, 5812345.679, 210.457), coords)
         assertEquals("P2", first.getValue("properties").jsonObject.getValue("name").jsonPrimitive.content)
         assertEquals(2, features[1].jsonObject.getValue("geometry").jsonObject.getValue("coordinates").jsonArray.size)
+    }
+
+    @Test
+    fun `eksport GeoJSON w PL-2000 - WGS84 lon, lat zgodnie z RFC 7946 (wartość z PROJ)`() {
+        val point = listOf(ExportPoint("1", 5812345.678, 7512345.678, 100.0, null))
+        val json = Json.parseToJsonElement(GeoJsonExporter.export(point, 3, CoordinateSystem.PL2000_7)).jsonObject
+        assertNull(json["crs"])
+        val feature = json.getValue("features").jsonArray.single().jsonObject
+        val coords = feature.getValue("geometry").jsonObject.getValue("coordinates").jsonArray.map { it.jsonPrimitive.double }
+        assertEquals(21.181578624946, coords[0], 1e-8) // λ
+        assertEquals(52.444266259105, coords[1], 1e-8) // φ
+        assertEquals(100.0, coords[2], 0.0)
+        val props = feature.getValue("properties").jsonObject
+        assertEquals(5812345.678, props.getValue("x").jsonPrimitive.double, 0.0)
+        assertEquals("2178", props.getValue("epsg").jsonPrimitive.content)
     }
 
     @Test
