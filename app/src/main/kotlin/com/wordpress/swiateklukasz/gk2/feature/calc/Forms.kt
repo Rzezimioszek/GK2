@@ -55,6 +55,11 @@ fun ColumnScope.CalculatorForm(type: CalculatorType, env: CalculatorEnv): Calcul
     CalculatorType.RESECTION -> resectionForm(env)
     CalculatorType.AREA -> areaForm(env)
     CalculatorType.TRAVERSE -> traverseForm(env)
+    CalculatorType.NETWORK -> networkForm(env)
+    CalculatorType.LEVELING -> levelingForm(env)
+    CalculatorType.TRANSFORMATION -> transformationForm(env)
+    CalculatorType.CIRCULAR_CURVE -> circularCurveForm(env)
+    CalculatorType.TRANSITION_CURVE -> transitionCurveForm(env)
 }
 
 /** Wybór punktu zapamiętywany jako id (przetrwa obrót ekranu). */

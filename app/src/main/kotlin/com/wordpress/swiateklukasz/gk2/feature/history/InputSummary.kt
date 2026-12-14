@@ -3,6 +3,12 @@ package com.wordpress.swiateklukasz.gk2.feature.history
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AngularIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AreaInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ObservationType
+import com.wordpress.swiateklukasz.gk2.core.data.calc.TransitionCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.InverseInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LinearIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.OpenTraverseInput
@@ -46,6 +52,39 @@ fun describeInput(input: CalculationInput, unit: AngleUnit, precision: Int): Lis
             "α (L→M)" to a(input.alphaRadians), "β (M→R)" to a(input.betaRadians),
         )
         is AreaInput -> listOf("Wierzchołki" to input.vertices.joinToString(" – ") { it.name })
+        is NetworkInput -> buildList {
+            add("Punkty stałe" to input.fixed.joinToString { it.name })
+            add("Wyznaczane (przybliżone)" to input.unknown.joinToString { it.name })
+            input.observations.forEach { o ->
+                val value = if (o.type == ObservationType.DISTANCE) d(o.value) else a(o.value)
+                add(o.label to value)
+            }
+        }
+        is LevelingNetworkInput -> buildList {
+            input.benchmarks.forEach { add("Reper ${it.name}" to "H = ${formatFixed(it.h, precision)} m") }
+            input.observations.forEach {
+                add("Δh ${it.from}→${it.to}" to "${formatFixed(it.heightDifference, precision)} m, ${formatFixed(it.lengthKm, 2)} km")
+            }
+        }
+        is HelmertInput -> buildList {
+            input.control.forEach {
+                add(
+                    "Dostosowania ${it.name}" to
+                        "(${formatFixed(it.x, precision)}; ${formatFixed(it.y, precision)}) → " +
+                        "(${formatFixed(it.targetX, precision)}; ${formatFixed(it.targetY, precision)})",
+                )
+            }
+            add("Transformowane" to input.points.joinToString { it.name })
+            add("Przyrostek nazw" to input.suffix.ifEmpty { "(brak)" })
+        }
+        is CircularCurveInput -> listOfNotNull(
+            p("Na stycznej", input.start), p("Wierzchołek", input.vertex), p("Na stycznej", input.end),
+            "R" to d(input.radius), input.step?.let { "Krok" to d(it) },
+        )
+        is TransitionCurveInput -> listOfNotNull(
+            p("Na stycznej", input.start), p("Wierzchołek", input.vertex), p("Na stycznej", input.end),
+            "R" to d(input.radius), "L klotoidy" to d(input.clothoidLength), input.step?.let { "Krok" to d(it) },
+        )
         is OpenTraverseInput -> buildList {
             add(p("Nawiązanie A", input.startReference))
             add(p("Początek B", input.start))

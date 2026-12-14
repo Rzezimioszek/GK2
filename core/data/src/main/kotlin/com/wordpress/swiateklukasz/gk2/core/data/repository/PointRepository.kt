@@ -124,6 +124,28 @@ class PointRepository @Inject constructor(
             ImportReport(added, updated, skipped, emptyList())
         }
 
+    /**
+     * Zapisuje wysokości H istniejących punktów (np. z wyrównania niwelacji).
+     * @return nazwy zaktualizowane i nazwy, których nie ma w projekcie.
+     */
+    suspend fun updateHeights(projectId: Long, heights: Map<String, Double>): Pair<List<String>, List<String>> =
+        db.withTransaction {
+            val now = clock.now()
+            val updated = ArrayList<String>()
+            val missing = ArrayList<String>()
+            heights.forEach { (name, h) ->
+                val existing = pointDao.getByName(projectId, name)
+                if (existing == null || !h.isFinite()) {
+                    missing += name
+                } else {
+                    pointDao.update(existing.copy(h = h, updatedAt = now))
+                    updated += name
+                }
+            }
+            if (updated.isNotEmpty()) projectDao.touch(projectId, now)
+            updated to missing
+        }
+
     /** Import pliku „nr X Y H kod” (TXT/CSV). Linie z błędami są pomijane i opisane w raporcie. */
     suspend fun importText(
         projectId: Long,

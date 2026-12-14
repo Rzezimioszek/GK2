@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ElevatedCard
@@ -30,13 +31,23 @@ fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValu
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(CalculatorType.entries) { type ->
+        CalculatorGroup.entries.forEach { group ->
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    group.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        items(CalculatorType.entries.filter { it.group == group }) { type ->
             ElevatedCard(onClick = { onOpen(type) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(type.title, style = MaterialTheme.typography.titleMedium)
                     Text(type.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
         }
     }
 }

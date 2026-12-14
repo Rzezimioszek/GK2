@@ -38,6 +38,9 @@ enum class CoordinateSystem(
     PL1992(2180, "PL-1992", 19.0, 0.9993, 500_000.0, -5_300_000.0),
     ;
 
+    /** Długość geograficzna południka osiowego [°]. */
+    val centralMeridianDegrees: Double get() = centralMeridian
+
     fun toGeographic(c: Coordinates): GeographicCoordinates =
         TransverseMercator.inverse((c.x - falseNorthing) / scale, (c.y - falseEasting) / scale, centralMeridian)
 

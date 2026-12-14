@@ -10,6 +10,8 @@ import com.wordpress.swiateklukasz.gk2.feature.map.boundsOf
 import com.wordpress.swiateklukasz.gk2.feature.map.looksLikePoland
 import com.wordpress.swiateklukasz.gk2.feature.map.orthophotoStyleJson
 import com.wordpress.swiateklukasz.gk2.feature.map.pointsGeoJson
+import com.wordpress.swiateklukasz.gk2.feature.map.isWithinSystem
+import com.wordpress.swiateklukasz.gk2.feature.map.splitByPoland
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
@@ -54,6 +56,22 @@ class MapLogicTest {
         // Te same liczby w złym układzie (PL-1992) wypadają daleko poza Polską.
         assertFalse(looksLikePoland(boundsOf(listOf(r1), CoordinateSystem.PL1992)!!))
         assertNull(boundsOf(emptyList(), CoordinateSystem.PL2000_7))
+    }
+
+    @Test
+    fun `punkt z innego układu jest pomijany, reszta zostaje na mapie`() {
+        val transformed = point(9, "R4_T", 236266.432, 537562.357) // PL-1992 w projekcie PL-2000
+        val (shown, outside) = splitByPoland(listOf(r1, r3, transformed), CoordinateSystem.PL2000_7)
+        assertEquals(listOf("R1", "R3"), shown.map { it.name })
+        assertEquals(listOf("R4_T"), outside.map { it.name })
+    }
+
+    @Test
+    fun `pozycja GPS poza Polską lub poza strefą nie jest przeliczana`() {
+        assertTrue(isWithinSystem(49.9933, 19.5253, CoordinateSystem.PL2000_7))
+        assertTrue(isWithinSystem(49.9933, 19.5253, CoordinateSystem.PL1992))
+        assertFalse(isWithinSystem(49.9933, 15.0, CoordinateSystem.PL2000_7)) // strefa 5, nie 7
+        assertFalse(isWithinSystem(39.24, -123.15, CoordinateSystem.PL1992)) // emulator w Kalifornii
     }
 
     @Test

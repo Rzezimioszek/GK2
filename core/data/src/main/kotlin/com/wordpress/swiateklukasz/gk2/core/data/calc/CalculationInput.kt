@@ -35,11 +35,56 @@ data class PointSnapshot(val name: String, val x: Double, val y: Double) {
 /**
  * Wynik obliczenia: nowe punkty (do zapisania w projekcie) i wartości liczbowe.
  * Kąty w [values] w radianach (klucze w [CalculationValue]), długości w metrach.
+ *
+ * Pola tabelaryczne dodane później mają wartości domyślne — starsze zapisy nadal się odczytują.
+ *
+ * @property heights wyrównane wysokości (niwelacja) — zapisywane jako H istniejących punktów.
+ * @property heightErrors błędy średnie wysokości [m].
+ * @property accuracies błędy średnie i elipsy punktów wyznaczanych.
+ * @property residuals poprawki obserwacji / punktów dostosowania.
+ * @property stakeout miary biegunowe do tyczenia.
  */
 @Serializable
 data class CalculationOutput(
     val points: List<PointSnapshot> = emptyList(),
     val values: Map<String, Double> = emptyMap(),
+    val heights: Map<String, Double> = emptyMap(),
+    val heightErrors: Map<String, Double> = emptyMap(),
+    val accuracies: List<PointAccuracyRow> = emptyList(),
+    val residuals: List<ResidualRow> = emptyList(),
+    val stakeout: List<StakeoutRow> = emptyList(),
+)
+
+/** Dokładność punktu: m_x, m_y, m_P [m] i elipsa (półosie [m], azymut dłuższej półosi [rad]). */
+@Serializable
+data class PointAccuracyRow(
+    val name: String,
+    val mx: Double,
+    val my: Double,
+    val mp: Double,
+    val semiMajor: Double,
+    val semiMinor: Double,
+    val azimuthRadians: Double,
+)
+
+/** Rodzaj wartości poprawki — decyduje o formatowaniu. */
+enum class ResidualKind { ANGLE, LENGTH, COORDINATES }
+
+/**
+ * Poprawka: dla [ResidualKind.COORDINATES] — [value] = V_X, [value2] = V_Y [m];
+ * dla kątów — radiany; dla długości — metry.
+ */
+@Serializable
+data class ResidualRow(val label: String, val kind: ResidualKind, val value: Double, val value2: Double? = null)
+
+/** Miary biegunowe: ze [station] z nawiązaniem na [reference] — kąt w prawo [rad] i odległość [m]. */
+@Serializable
+data class StakeoutRow(
+    val name: String,
+    val station: String,
+    val reference: String,
+    val angleRadians: Double,
+    val distance: Double,
 )
 
 /** Klucze wartości w [CalculationOutput.values]. */
@@ -55,6 +100,27 @@ object CalculationValue {
     const val LENGTH = "length"
     const val LINE_MISCLOSURE = "lineMisclosure"
     const val DANGER_CIRCLE_MARGIN = "dangerCircleMargin"
+
+    // Wyrównanie i transformacja
+    const val UNIT_ERROR = "unitError"
+    const val UNIT_ERROR_LEVELING = "unitErrorLeveling"
+    const val DEGREES_OF_FREEDOM = "degreesOfFreedom"
+    const val SCALE = "scale"
+    const val ROTATION = "rotation"
+    const val MEAN_ERROR_X = "meanErrorX"
+    const val MEAN_ERROR_Y = "meanErrorY"
+    const val MEAN_ERROR = "meanError"
+
+    // Trasy
+    const val TURN_ANGLE = "turnAngle"
+    const val TANGENT_LENGTH = "tangentLength"
+    const val ARC_LENGTH = "arcLength"
+    const val EXTERNAL_DISTANCE = "externalDistance"
+    const val CLOTHOID_PARAMETER = "clothoidParameter"
+    const val CLOTHOID_TAU = "clothoidTau"
+    const val CLOTHOID_SHIFT = "clothoidShift"
+    const val ARC_ANGLE = "arcAngle"
+    const val TOTAL_LENGTH = "totalLength"
 }
 
 /**

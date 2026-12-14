@@ -63,6 +63,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointExportFormat
 import com.wordpress.swiateklukasz.gk2.core.data.model.Calculation
+import com.wordpress.swiateklukasz.gk2.core.data.model.PointDraft
 import com.wordpress.swiateklukasz.gk2.core.data.model.Project
 import com.wordpress.swiateklukasz.gk2.core.data.repository.ImportReport
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
@@ -117,6 +118,7 @@ fun ProjectHomeScreen(
     var tab by rememberSaveable { mutableStateOf(ProjectTab.Points) }
     var editingPointId by rememberSaveable { mutableStateOf<Long?>(null) }
     var creatingPoint by rememberSaveable { mutableStateOf(false) }
+    var gpsPrefill by rememberSaveable { mutableStateOf<List<Double>?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var exportOpen by rememberSaveable { mutableStateOf(false) }
@@ -248,7 +250,18 @@ fun ProjectHomeScreen(
                             )
                             ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner)
                             ProjectTab.Map -> Box(Modifier.padding(inner)) {
-                                MapTab(allPoints.orEmpty(), project?.coordinateSystem, precision) { settingsOpen = true }
+                                MapTab(
+                                    allPoints.orEmpty(), project?.coordinateSystem, precision,
+                                    onOpenSettings = { settingsOpen = true },
+                                    onAddPointHere = { c, accuracy ->
+                                        // Zaokrąglenie do 0,1 m — dokładność GPS i tak jest metrowa.
+                                        gpsPrefill = listOf(
+                                            kotlin.math.round(c.x * 10) / 10, kotlin.math.round(c.y * 10) / 10,
+                                            (accuracy ?: -1f).toDouble(),
+                                        )
+                                        creatingPoint = true
+                                    },
+                                )
                             }
                             ProjectTab.Sketch -> Box(Modifier.padding(inner)) { SketchTab(allPoints.orEmpty()) }
                             ProjectTab.History -> HistoryTab(history, { openedCalculationId = it.id }, inner)
@@ -265,9 +278,16 @@ fun ProjectHomeScreen(
             point = editing,
             suggestedName = nextName(allPoints.orEmpty().mapTo(HashSet()) { it.name }),
             precision = precision,
+            prefill = gpsPrefill?.let { (x, y, accuracy) ->
+                PointDraft(
+                    name = "", x = x, y = y,
+                    code = if (accuracy >= 0) "GPS ±${accuracy.toInt()} m" else "GPS",
+                )
+            },
             onDismiss = {
                 creatingPoint = false
                 editingPointId = null
+                gpsPrefill = null
             },
             onSave = { draft, onResult -> viewModel.savePoint(editing?.id, draft, onResult) },
             onDelete = viewModel::deletePoint,

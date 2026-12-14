@@ -102,7 +102,27 @@ fun boundsOf(points: List<Point>, system: CoordinateSystem): GeoBounds? {
     return GeoBounds(geo.minOf { it.latitude }, geo.minOf { it.longitude }, geo.maxOf { it.latitude }, geo.maxOf { it.longitude })
 }
 
+/**
+ * Podział punktów na leżące w okolicach Polski i pozostałe (np. punkt z innego układu w tym samym
+ * projekcie, po transformacji). Mapa pokazuje pierwsze i ostrzega o drugich.
+ */
+fun splitByPoland(points: List<Point>, system: CoordinateSystem): Pair<List<Point>, List<Point>> =
+    points.partition { p ->
+        val g = system.toGeographic(Coordinates(p.x, p.y))
+        g.latitude in 48.5..55.5 && g.longitude in 13.5..24.8
+    }
+
 /** Czy punkty w ogóle leżą w okolicach Polski — chroni przed mapą „w oceanie” przy złym układzie. */
 fun looksLikePoland(bounds: GeoBounds): Boolean =
     bounds.south > 48.5 && bounds.north < 55.5 && bounds.west > 13.5 && bounds.east < 24.8
 
+
+/**
+ * Czy pozycję da się sensownie wyrazić w układzie: musi leżeć w Polsce, a dla PL-2000 także
+ * w pasie swojej strefy (±2° od południka osiowego — strefy mają 3°, zostawiamy zapas na granice).
+ */
+fun isWithinSystem(latitude: Double, longitude: Double, system: CoordinateSystem): Boolean {
+    val inPoland = latitude in 48.5..55.5 && longitude in 13.5..24.8
+    if (!inPoland) return false
+    return system == CoordinateSystem.PL1992 || kotlin.math.abs(longitude - system.centralMeridianDegrees) <= 2.0
+}

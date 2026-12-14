@@ -199,6 +199,18 @@ class RepositoryTest {
     }
 
     @Test
+    fun `niwelacja - wyrównane wysokości zapisane jako H istniejących punktów, brakujące zgłoszone`() = runTest {
+        add("x", 10.0, 10.0)
+        val saved = calculations.run(projectId, AdvancedInputsTest().leveling) as CalculationSaveResult.Saved
+        assertEquals(listOf("x"), saved.heightsUpdated)
+        assertEquals(listOf("y"), saved.heightsMissing)
+        val x = points.findByName(projectId, "x")!!
+        assertEquals(104.555, x.h!!, 0.0005)
+        assertEquals(10.0, x.x, 0.0) // współrzędne płaskie bez zmian
+        assertTrue(calculations.verify(saved.calculationId))
+    }
+
+    @Test
     fun `nieudane obliczenie niczego nie zapisuje`() = runTest {
         val result = calculations.run(
             projectId,

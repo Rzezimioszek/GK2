@@ -51,7 +51,8 @@ class CalculatorViewModel @AssistedInject constructor(
             _messages.send(
                 when (val r = calculations.run(projectId, input, savePoints = true, policy = policy)) {
                     is CalculationSaveResult.Failed -> r.error.message()
-                    is CalculationSaveResult.Saved -> saveSummary(r.report.added, r.report.updated, r.report.skipped)
+                    is CalculationSaveResult.Saved ->
+                        saveSummary(r.report.added, r.report.updated, r.report.skipped, r.heightsUpdated, r.heightsMissing)
                 },
             )
         }
@@ -59,12 +60,20 @@ class CalculatorViewModel @AssistedInject constructor(
 }
 
 /** „Zapisano. Dodano 2 punkty, pominięto: 101” itp. */
-internal fun saveSummary(added: Int, updated: Int, skipped: List<String>): String = buildString {
+internal fun saveSummary(
+    added: Int,
+    updated: Int,
+    skipped: List<String>,
+    heightsUpdated: List<String> = emptyList(),
+    heightsMissing: List<String> = emptyList(),
+): String = buildString {
     append("Zapisano w historii")
     val parts = buildList {
         if (added > 0) add("dodano ${pointsCount(added)}")
         if (updated > 0) add("nadpisano ${pointsCount(updated)}")
         if (skipped.isNotEmpty()) add("pominięto istniejące: ${skipped.joinToString()}")
+        if (heightsUpdated.isNotEmpty()) add("zapisano H: ${heightsUpdated.joinToString()}")
+        if (heightsMissing.isNotEmpty()) add("brak w projekcie (H tylko w historii): ${heightsMissing.joinToString()}")
     }
     if (parts.isNotEmpty()) append(". ").append(parts.joinToString(", ").replaceFirstChar { it.uppercase() })
 }

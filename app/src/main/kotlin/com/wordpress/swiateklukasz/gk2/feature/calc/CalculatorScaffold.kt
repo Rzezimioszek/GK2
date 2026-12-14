@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -34,7 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.geodesy.GeodesyResult
 import com.wordpress.swiateklukasz.gk2.ui.components.ErrorCard
@@ -113,17 +116,36 @@ private fun ColumnScope.ResultSection(
     when (val result = remember(input) { input.compute() }) {
         is GeodesyResult.Failure -> ErrorCard(result.error.message())
         is GeodesyResult.Success -> {
-            OutputView(result.value, env.unit, env.precision)
-            val createsPoints = result.value.points.isNotEmpty()
-            if (createsPoints && result.value.points.any { it.name in env.names }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = overwrite, onCheckedChange = onOverwriteChange)
+            val output = result.value
+            OutputView(output, env.unit, env.precision)
+            // Wyrównanie sieci poprawia istniejące punkty (ich współrzędne były przybliżeniem) — zawsze nadpisuje.
+            val refinesExisting = input is NetworkInput
+            val conflicts = output.points.any { it.name in env.names }
+            if (refinesExisting) {
+                Text(
+                    "Zapis zastąpi współrzędne przybliżone punktów wyznaczanych wyrównanymi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (conflicts) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = overwrite, role = Role.Checkbox, onValueChange = onOverwriteChange),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = overwrite, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                     Text("Nadpisz istniejące punkty o tych numerach", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Button(onClick = { onSave(input, overwrite) }, modifier = Modifier.fillMaxWidth()) {
+            val label = when {
+                output.points.isNotEmpty() -> "Zapisz punkty i obliczenie"
+                output.heights.isNotEmpty() -> "Zapisz wysokości i obliczenie"
+                else -> "Zapisz w historii"
+            }
+            Button(onClick = { onSave(input, overwrite || refinesExisting) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Check, contentDescription = null)
-                Text(if (createsPoints) "  Zapisz punkty i obliczenie" else "  Zapisz w historii")
+                Text("  $label")
             }
         }
     }

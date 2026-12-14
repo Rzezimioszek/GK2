@@ -133,15 +133,16 @@ fun PointEditorSheet(
     point: Point?,
     suggestedName: String,
     precision: Int,
+    prefill: PointDraft? = null,
     onDismiss: () -> Unit,
     onSave: (PointDraft, onResult: (PointResult) -> Unit) -> Unit,
     onDelete: (Point) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(point?.name ?: suggestedName) }
-    var x by rememberSaveable { mutableStateOf(point?.x?.let(::editableNumber) ?: "") }
-    var y by rememberSaveable { mutableStateOf(point?.y?.let(::editableNumber) ?: "") }
-    var h by rememberSaveable { mutableStateOf(point?.h?.let(::editableNumber) ?: "") }
-    var code by rememberSaveable { mutableStateOf(point?.code ?: "") }
+    var x by rememberSaveable { mutableStateOf((point?.x ?: prefill?.x)?.let(::editableNumber) ?: "") }
+    var y by rememberSaveable { mutableStateOf((point?.y ?: prefill?.y)?.let(::editableNumber) ?: "") }
+    var h by rememberSaveable { mutableStateOf((point?.h ?: prefill?.h)?.let(::editableNumber) ?: "") }
+    var code by rememberSaveable { mutableStateOf(point?.code ?: prefill?.code ?: "") }
     var control by rememberSaveable { mutableStateOf(point?.isControl ?: false) }
     var error by rememberSaveable { mutableStateOf<PointError?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }

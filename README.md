@@ -59,12 +59,15 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Projekt: karty Punkty / Obliczenia / Szkic / Historia (telefon — dolny pasek, ekran ≥ 600 dp — pasek boczny), ustawienia projektu (nazwa, jednostka kątów, dokładność).
 - Punkty: wyszukiwarka (numer, kod), edytor w arkuszu dolnym, import pliku (systemowy wybór pliku, kodowanie UTF-8 lub Windows-1250, raport błędnych linii), eksport TXT/CSV/GeoJSON — zapis pliku lub udostępnienie.
 - Obliczenia: wspólny `CalculatorScaffold` — formularz, wynik liczony na bieżąco, zapis punktów i wpisu w historii; na szerokim ekranie formularz i wynik obok siebie. Kąty w jednostce projektu, także zapisem „54 26 55” (° ′ ″) i „245 57 20” (g c cc).
+- Wyrównanie i tyczenie: wyrównanie sieci poziomej (kąty, kierunki, długości, azymuty; dokładność i elipsy błędów), sieć niwelacyjna (wysokości zapisywane jako H punktów), transformacja Helmerta, łuk kołowy i łuk z klotoidami (punkty główne, pośrednie co zadany krok, miary tyczenia biegunowego).
 - Historia: dane wejściowe i wyniki zapisu, „Przelicz ponownie” (kontrola zapisu), usuwanie.
 - Szkic: punkty w układzie X = północ w górę, przesuwanie i powiększanie, podziałka.
 
 ## Mapa
 
 - Karta Mapa w projekcie z ustawionym układem (PL-2000/PL-1992): punkty z etykietami na podkładzie OpenFreeMap (dane © OpenStreetMap) lub ortofotomapie GUGiK, nakładka działek ewidencyjnych (KIEG, GUGiK), karta punktu z X/Y i φ/λ. Silnik: MapLibre Android, bez kluczy API.
+- Lokalizacja telefonu (zgoda pytana dopiero po dotknięciu przycisku): pozycja z dokładnością GPS przeliczona do układu projektu, zapis jako punkt (z kodem „GPS ±n m”); poza zasięgiem układu pokazywane są tylko φ/λ.
+- Punkty spoza Polski w układzie projektu (np. po transformacji do innego układu) są pomijane na mapie z ostrzeżeniem.
 - Adresy usług w `feature/map/MapStyles.kt` (`MapSources`). Mapa wymaga internetu; reszta aplikacji działa offline.
 - Eksport GeoJSON w projekcie z układem: WGS84 zgodnie z RFC 7946 (+ oryginalne X/Y i EPSG we właściwościach).
 

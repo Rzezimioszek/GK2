@@ -18,7 +18,16 @@ import javax.inject.Singleton
 import kotlin.math.abs
 
 sealed interface CalculationSaveResult {
-    data class Saved(val calculationId: Long, val report: ImportReport) : CalculationSaveResult
+    /**
+     * @property heightsUpdated punkty, którym zapisano wyrównaną wysokość.
+     * @property heightsMissing nazwy z wynikiem wysokości, których nie ma w projekcie.
+     */
+    data class Saved(
+        val calculationId: Long,
+        val report: ImportReport,
+        val heightsUpdated: List<String> = emptyList(),
+        val heightsMissing: List<String> = emptyList(),
+    ) : CalculationSaveResult
     data class Failed(val error: GeodesyError) : CalculationSaveResult
 }
 
@@ -70,7 +79,12 @@ class CalculationRepository @Inject constructor(
                     createdAt = clock.now(),
                 ),
             )
-            CalculationSaveResult.Saved(id, report)
+            val (updated, missing) = if (savePoints && output.heights.isNotEmpty()) {
+                points.updateHeights(projectId, output.heights)
+            } else {
+                emptyList<String>() to emptyList()
+            }
+            CalculationSaveResult.Saved(id, report, updated, missing)
         }
     }
 
@@ -86,7 +100,9 @@ class CalculationRepository @Inject constructor(
         if (again.values.keys != stored.values.keys) return false
         val pointsEqual = again.points.zip(stored.points).all { (a, b) -> close(a.x, b.x) && close(a.y, b.y) }
         val valuesEqual = again.values.all { (k, v) -> close(v, stored.values.getValue(k)) }
-        return pointsEqual && valuesEqual
+        val heightsEqual = again.heights.keys == stored.heights.keys &&
+            again.heights.all { (k, v) -> close(v, stored.heights.getValue(k)) }
+        return pointsEqual && valuesEqual && heightsEqual
     }
 
     suspend fun delete(id: Long): Boolean = dao.delete(id) > 0
