@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,11 +53,14 @@ fun ProjectListScreen(
     viewModel: ProjectListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val preparingDemo by viewModel.preparingDemo.collectAsStateWithLifecycle()
     ProjectListContent(
         uiState = uiState,
         onOpenProject = onOpenProject,
         onCreateProject = viewModel::createProject,
         onDeleteProject = { viewModel.deleteProject(it.id) },
+        onOpenDemo = { viewModel.openDemo(onOpenProject) },
+        preparingDemo = preparingDemo,
     )
 }
 
@@ -67,6 +71,8 @@ internal fun ProjectListContent(
     onOpenProject: (Project) -> Unit,
     onCreateProject: (String) -> Unit,
     onDeleteProject: (Project) -> Unit,
+    onOpenDemo: () -> Unit = {},
+    preparingDemo: Boolean = false,
 ) {
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var projectToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -77,6 +83,11 @@ internal fun ProjectListContent(
         topBar = {
             LargeTopAppBar(
                 title = { Text("Projekty") },
+                actions = {
+                    TextButton(onClick = onOpenDemo, enabled = !preparingDemo) {
+                        Text(if (preparingDemo) "Przygotowuję…" else "Projekt przykładowy")
+                    }
+                },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -95,7 +106,7 @@ internal fun ProjectListContent(
             ) { CircularProgressIndicator() }
 
             is ProjectListUiState.Ready -> if (uiState.projects.isEmpty()) {
-                EmptyState(Modifier.fillMaxSize().padding(padding))
+                EmptyState(Modifier.fillMaxSize().padding(padding), onOpenDemo, preparingDemo)
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(
@@ -169,7 +180,7 @@ private fun ProjectCard(project: Project, onClick: () -> Unit, onDelete: () -> U
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
+private fun EmptyState(modifier: Modifier = Modifier, onOpenDemo: () -> Unit = {}, preparingDemo: Boolean = false) {
     Column(
         modifier = modifier.padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -179,6 +190,16 @@ private fun EmptyState(modifier: Modifier = Modifier) {
         Text(
             "Projekt grupuje punkty, obliczenia i ustawienia jednostek. Utwórz pierwszy, żeby zacząć.",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Button(onClick = onOpenDemo, enabled = !preparingDemo, modifier = Modifier.padding(top = 24.dp)) {
+            Text(if (preparingDemo) "Przygotowuję…" else "Otwórz projekt przykładowy")
+        }
+        Text(
+            "Ryczów (PL-2000): osnowa, działka 844/34 z ULDK i przykłady obliczeń w historii.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),

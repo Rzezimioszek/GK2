@@ -211,6 +211,17 @@ class RepositoryTest {
     }
 
     @Test
+    fun `nadpisanie wynikiem obliczenia zachowuje H, kod i oznaczenie osnowy`() = runTest {
+        points.addPoint(projectId, PointDraft("T1", 1.0, 1.0, h = 230.5, code = "pal", isControl = true))
+        points.savePoints(projectId, listOf(PointDraft("T1", 2.0, 3.0, origin = PointOrigin.CALCULATED)), ImportConflictPolicy.OVERWRITE)
+        val t1 = points.findByName(projectId, "T1")!!
+        assertEquals(2.0, t1.x, 0.0)
+        assertEquals(230.5, t1.h!!, 0.0)
+        assertEquals("pal", t1.code)
+        assertTrue(t1.isControl)
+    }
+
+    @Test
     fun `nieudane obliczenie niczego nie zapisuje`() = runTest {
         val result = calculations.run(
             projectId,

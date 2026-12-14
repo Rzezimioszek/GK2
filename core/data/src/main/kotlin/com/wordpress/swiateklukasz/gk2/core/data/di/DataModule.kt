@@ -29,6 +29,9 @@ object DataModule {
     fun provideClock(clock: SystemClock): Clock = clock
 
     @Provides
+    fun provideHttpText(http: com.wordpress.swiateklukasz.gk2.core.data.uldk.DefaultHttpText): com.wordpress.swiateklukasz.gk2.core.data.uldk.HttpText = http
+
+    @Provides
     fun provideProjectDao(db: GK2Database): ProjectDao = db.projectDao()
 
     @Provides

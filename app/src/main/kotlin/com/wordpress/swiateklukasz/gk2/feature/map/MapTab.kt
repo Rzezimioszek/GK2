@@ -5,6 +5,13 @@ import android.graphics.Color
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -81,11 +88,13 @@ private const val PARCELS_LAYER = "gk2-parcels"
  */
 @Composable
 fun MapTab(
+    projectId: Long,
     points: List<Point>,
     coordinateSystem: CoordinateSystem?,
     precision: Int,
     onOpenSettings: () -> Unit,
-    onAddPointHere: (Coordinates, accuracy: Float?) -> Unit,
+    /** Otwiera edytor nowego punktu z gotowymi współrzędnymi i kodem (GPS, punkt załamania z ULDK). */
+    onAddPoint: (Coordinates, code: String) -> Unit,
 ) {
     if (coordinateSystem == null) {
         NoCoordinateSystem(points, onOpenSettings)
@@ -115,6 +124,10 @@ fun MapTab(
 
     val context = LocalContext.current
     val mapView = remember { MapView(context).apply { onCreate(null) } }
+    val uldk = hiltViewModel<UldkViewModel>(key = "uldk-$projectId")
+    val uldkState by uldk.state.collectAsStateWithLifecycle()
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf<Coordinates?>(null) }
     // Lokalizacja: włączana dopiero na życzenie (przycisk) — wtedy prośba o zgodę.
     var locationOn by rememberSaveable { mutableStateOf(false) }
     var followRequest by remember { mutableStateOf(0) }
@@ -140,6 +153,10 @@ fun MapTab(
                         m.uiSettings.isRotateGesturesEnabled = false // północ zawsze u góry — jak na szkicu
                         m.uiSettings.isTiltGesturesEnabled = false
                         m.addOnCameraIdleListener { zoom = m.cameraPosition.zoom }
+                        m.addOnMapLongClickListener { latLng ->
+                            pressed = coordinateSystem.fromGeographic(GeographicCoordinates(latLng.latitude, latLng.longitude))
+                            true
+                        }
                         m.addOnMapClickListener { latLng ->
                             val screen = m.projection.toScreenLocation(latLng)
                             val hit = m.queryRenderedFeatures(screen, POINTS_LAYER).firstOrNull()
@@ -229,6 +246,37 @@ fun MapTab(
             onDispose { stop() }
         }
 
+        // Obrys obiektu z ULDK — pod punktami projektu.
+        val selectedObject = uldkState.selected
+        LaunchedEffect(style, selectedObject) {
+            val s = style ?: return@LaunchedEffect
+            listOf(ULDK_LINE, ULDK_FILL).forEach { id -> s.getLayer(id)?.let { s.removeLayer(it) } }
+            s.getSource(ULDK_SOURCE)?.let { s.removeSource(it) }
+            val obj = selectedObject ?: return@LaunchedEffect
+            if (obj.polygons.isEmpty()) return@LaunchedEffect
+            s.addSource(GeoJsonSource(ULDK_SOURCE, uldkGeoJson(obj)))
+            val fill = FillLayer(ULDK_FILL, ULDK_SOURCE).withProperties(
+                PropertyFactory.fillColor(Color.rgb(255, 235, 59)),
+                PropertyFactory.fillOpacity(0.25f),
+            )
+            val line = LineLayer(ULDK_LINE, ULDK_SOURCE).withProperties(
+                PropertyFactory.lineColor(Color.rgb(255, 235, 59)),
+                PropertyFactory.lineWidth(3f),
+            )
+            if (s.getLayer(POINTS_LAYER) != null) {
+                s.addLayerBelow(fill, POINTS_LAYER)
+                s.addLayerBelow(line, POINTS_LAYER)
+            } else {
+                s.addLayer(fill)
+                s.addLayer(line)
+            }
+            boundsOf(obj)?.let { b -> map?.let { fitCamera(it, b) } }
+        }
+
+        if (uldkState.loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+        }
+
         Row(
             Modifier.align(Alignment.TopStart).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -253,7 +301,7 @@ fun MapTab(
 
         // Własny, zawsze widoczny podpis źródeł (okno atrybucji MapLibre nie pokazuje źródeł ze stylu JSON).
         Text(
-            attributionText(baseMap, parcels),
+            attributionText(baseMap, parcels, uldkState.selected != null),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -268,6 +316,9 @@ fun MapTab(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            SmallFloatingActionButton(onClick = { searchOpen = true }) {
+                Icon(Icons.Default.Search, contentDescription = "Szukaj działki, budynku lub jednostki w ULDK")
+            }
             if (bounds != null) {
                 SmallFloatingActionButton(onClick = { map?.let { fitCamera(it, bounds) } }) {
                     Icon(painterResource(R.drawable.ic_fit_points), contentDescription = "Pokaż wszystkie punkty")
@@ -289,11 +340,18 @@ fun MapTab(
         }
 
         val pos = position
-        if (locationOn && pos != null && selectedId == null) {
+        if (locationOn && pos != null && selectedId == null && selectedObject == null) {
             MyPositionCard(
                 pos, coordinateSystem, precision,
                 Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 72.dp, bottom = 40.dp),
-                onAddPoint = { onAddPointHere(coordinateSystem.fromGeographic(GeographicCoordinates(pos.latitude, pos.longitude)), pos.accuracy) },
+                onAddPoint = {
+                    val c = coordinateSystem.fromGeographic(GeographicCoordinates(pos.latitude, pos.longitude))
+                    // Zaokrąglenie do 0,1 m — dokładność GPS i tak jest metrowa.
+                    onAddPoint(
+                        Coordinates(kotlin.math.round(c.x * 10) / 10, kotlin.math.round(c.y * 10) / 10),
+                        pos.accuracy?.let { "GPS ±${it.toInt()} m" } ?: "GPS",
+                    )
+                },
                 onClose = { locationOn = false; position = null },
             )
         } else if (permissionDenied) {
@@ -306,7 +364,14 @@ fun MapTab(
         }
 
         val selected = shown.firstOrNull { it.id == selectedId }
-        if (selected != null) {
+        val cardModifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 72.dp, bottom = 40.dp)
+        if (selectedObject != null) {
+            UldkObjectCard(
+                selectedObject, cardModifier,
+                onImport = { prefix -> uldk.importVertices(projectId, selectedObject, prefix) },
+                onClose = uldk::clear,
+            )
+        } else if (selected != null) {
             // Odstęp od dołu: nie zasłaniamy logo i atrybucji źródeł mapy (wymóg licencji OSM/GUGiK).
             SelectedPointCard(
                 selected, coordinateSystem, precision,
@@ -326,6 +391,14 @@ fun MapTab(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
+        uldkState.message?.let { msg ->
+            Card(
+                Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 24.dp, end = 24.dp).clickable { uldk.dismissMessage() },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface),
+            ) {
+                Text(msg, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.inverseOnSurface, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         if (parcels && zoom < MapSources.PARCELS_MIN_ZOOM) {
             Text(
                 "Przybliż mapę, aby zobaczyć działki",
@@ -334,16 +407,47 @@ fun MapTab(
             )
         }
     }
+
+    if (searchOpen) {
+        UldkSearchDialog(onDismiss = { searchOpen = false }) { type, query ->
+            searchOpen = false
+            uldk.search(type, query, coordinateSystem)
+        }
+    }
+    if (uldkState.choices.isNotEmpty()) {
+        UldkChoicesDialog(uldkState.choices, onDismiss = uldk::clear, onChoose = uldk::choose)
+    }
+    pressed?.let { p ->
+        MapPointMenu(
+            p,
+            onDismiss = { pressed = null },
+            onIdentify = { type ->
+                pressed = null
+                uldk.identify(type, p, coordinateSystem)
+            },
+            onSnap = {
+                pressed = null
+                uldk.snap(p, coordinateSystem) { snapped ->
+                    snapped?.let { onAddPoint(it.point, "załamanie granicy (ULDK, przesunięcie ${formatFixed(it.distance, 2)} m)") }
+                }
+            },
+        )
+    }
 }
 
 /** Podpis źródeł danych mapy — wymagany przez licencje OpenStreetMap (ODbL) i warunki GUGiK. */
-internal fun attributionText(baseMap: BaseMap, parcels: Boolean): String = buildList {
+internal fun attributionText(baseMap: BaseMap, parcels: Boolean, uldk: Boolean = false): String = buildList {
     when (baseMap) {
         BaseMap.STREETS -> add("© OpenStreetMap, OpenFreeMap")
         BaseMap.ORTHOPHOTO -> add("Ortofotomapa © GUGiK")
     }
     if (parcels) add("Działki © GUGiK")
+    if (uldk) add("ULDK © GUGiK")
 }.joinToString(" · ")
+
+private const val ULDK_SOURCE = "gk2-uldk"
+private const val ULDK_FILL = "gk2-uldk-fill"
+private const val ULDK_LINE = "gk2-uldk-line"
 
 private fun fitCamera(map: MapLibreMap, b: GeoBounds) {
     if (b.north - b.south < 1e-6 && b.east - b.west < 1e-6) {

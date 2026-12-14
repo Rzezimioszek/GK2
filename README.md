@@ -68,8 +68,13 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - Karta Mapa w projekcie z ustawionym układem (PL-2000/PL-1992): punkty z etykietami na podkładzie OpenFreeMap (dane © OpenStreetMap) lub ortofotomapie GUGiK, nakładka działek ewidencyjnych (KIEG, GUGiK), karta punktu z X/Y i φ/λ. Silnik: MapLibre Android, bez kluczy API.
 - Lokalizacja telefonu (zgoda pytana dopiero po dotknięciu przycisku): pozycja z dokładnością GPS przeliczona do układu projektu, zapis jako punkt (z kodem „GPS ±n m”); poza zasięgiem układu pokazywane są tylko φ/λ.
 - Punkty spoza Polski w układzie projektu (np. po transformacji do innego układu) są pomijane na mapie z ostrzeżeniem.
+- ULDK (GUGiK): wyszukiwanie działek (identyfikator lub „obręb numer”), budynków i jednostek PRG, identyfikacja obiektu po długim przytrzymaniu mapy, przyciąganie do punktu załamania granicy, obrys na mapie, pole z geometrii i zapis punktów załamania do projektu (`core/data/uldk`).
 - Adresy usług w `feature/map/MapStyles.kt` (`MapSources`). Mapa wymaga internetu; reszta aplikacji działa offline.
 - Eksport GeoJSON w projekcie z układem: WGS84 zgodnie z RFC 7946 (+ oryginalne X/Y i EPSG we właściwościach).
+
+## Projekt przykładowy
+
+Przycisk „Projekt przykładowy” na liście projektów tworzy (raz) projekt w Ryczowie (PL-2000/7): osnowa O1–O4 z wysokościami, granica działki 844/34 z ULDK (pole 0,0256 ha jak w KW) i po jednym obliczeniu każdego głównego typu w historii (`core/data/demo`).
 
 ## CI
 

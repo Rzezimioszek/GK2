@@ -119,6 +119,7 @@ fun ProjectHomeScreen(
     var editingPointId by rememberSaveable { mutableStateOf<Long?>(null) }
     var creatingPoint by rememberSaveable { mutableStateOf(false) }
     var gpsPrefill by rememberSaveable { mutableStateOf<List<Double>?>(null) }
+    var prefillCode by rememberSaveable { mutableStateOf<String?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var exportOpen by rememberSaveable { mutableStateOf(false) }
@@ -251,14 +252,11 @@ fun ProjectHomeScreen(
                             ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner)
                             ProjectTab.Map -> Box(Modifier.padding(inner)) {
                                 MapTab(
-                                    allPoints.orEmpty(), project?.coordinateSystem, precision,
+                                    projectId, allPoints.orEmpty(), project?.coordinateSystem, precision,
                                     onOpenSettings = { settingsOpen = true },
-                                    onAddPointHere = { c, accuracy ->
-                                        // Zaokrąglenie do 0,1 m — dokładność GPS i tak jest metrowa.
-                                        gpsPrefill = listOf(
-                                            kotlin.math.round(c.x * 10) / 10, kotlin.math.round(c.y * 10) / 10,
-                                            (accuracy ?: -1f).toDouble(),
-                                        )
+                                    onAddPoint = { c, code ->
+                                        gpsPrefill = listOf(c.x, c.y)
+                                        prefillCode = code
                                         creatingPoint = true
                                     },
                                 )
@@ -278,16 +276,12 @@ fun ProjectHomeScreen(
             point = editing,
             suggestedName = nextName(allPoints.orEmpty().mapTo(HashSet()) { it.name }),
             precision = precision,
-            prefill = gpsPrefill?.let { (x, y, accuracy) ->
-                PointDraft(
-                    name = "", x = x, y = y,
-                    code = if (accuracy >= 0) "GPS ±${accuracy.toInt()} m" else "GPS",
-                )
-            },
+            prefill = gpsPrefill?.let { (x, y) -> PointDraft(name = "", x = x, y = y, code = prefillCode) },
             onDismiss = {
                 creatingPoint = false
                 editingPointId = null
                 gpsPrefill = null
+                prefillCode = null
             },
             onSave = { draft, onResult -> viewModel.savePoint(editing?.id, draft, onResult) },
             onDelete = viewModel::deletePoint,

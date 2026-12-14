@@ -4,6 +4,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.model.Point
 import com.wordpress.swiateklukasz.gk2.core.geodesy.Coordinates
 import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -125,4 +126,40 @@ fun isWithinSystem(latitude: Double, longitude: Double, system: CoordinateSystem
     val inPoland = latitude in 48.5..55.5 && longitude in 13.5..24.8
     if (!inPoland) return false
     return system == CoordinateSystem.PL1992 || kotlin.math.abs(longitude - system.centralMeridianDegrees) <= 2.0
+}
+
+/** Obrys obiektu z ULDK (wielokąty z otworami) jako GeoJSON w WGS84. */
+fun uldkGeoJson(obj: com.wordpress.swiateklukasz.gk2.core.data.uldk.UldkObject): String = buildJsonObject {
+    put("type", "FeatureCollection")
+    putJsonArray("features") {
+        addJsonObject {
+            put("type", "Feature")
+            putJsonObject("geometry") {
+                put("type", "MultiPolygon")
+                putJsonArray("coordinates") {
+                    obj.polygons.forEach { rings ->
+                        addJsonArray {
+                            rings.forEach { ring ->
+                                addJsonArray {
+                                    (ring + ring.take(1)).forEach { c ->
+                                        val g = obj.system.toGeographic(c)
+                                        addJsonArray { add(g.longitude); add(g.latitude) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            putJsonObject("properties") { put("id", obj.id) }
+        }
+    }
+}.toString()
+
+/** Zasięg obiektu ULDK do ustawienia kamery. */
+fun boundsOf(obj: com.wordpress.swiateklukasz.gk2.core.data.uldk.UldkObject): GeoBounds? {
+    val all = obj.polygons.flatten().flatten()
+    if (all.isEmpty()) return null
+    val geo = all.map { obj.system.toGeographic(it) }
+    return GeoBounds(geo.minOf { it.latitude }, geo.minOf { it.longitude }, geo.maxOf { it.latitude }, geo.maxOf { it.longitude })
 }

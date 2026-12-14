@@ -114,7 +114,14 @@ class PointRepository @Inject constructor(
                         added++
                     }
                     policy == ImportConflictPolicy.OVERWRITE -> {
-                        pointDao.update(draft.toEntity(projectId, existing.createdAt).copy(id = existing.id, updatedAt = now))
+                        // Nadpisujemy tylko to, co źródło podaje: wynik obliczenia nie ma H ani kodu,
+                        // plik może ich nie mieć — wtedy zostają dotychczasowe.
+                        val merged = draft.copy(
+                            h = draft.h ?: existing.h,
+                            code = draft.code ?: existing.code,
+                            isControl = draft.isControl || existing.isControl,
+                        )
+                        pointDao.update(merged.toEntity(projectId, existing.createdAt).copy(id = existing.id, updatedAt = now))
                         updated++
                     }
                     else -> skipped += draft.name

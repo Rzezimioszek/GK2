@@ -265,7 +265,9 @@ data class ResectionInput(
 @Serializable
 @SerialName("area")
 data class AreaInput(val vertices: List<PointSnapshot>) : CalculationInput {
-    override val title get() = "Pole: ${vertices.joinToString("-") { it.name }}"
+    override val title
+        get() = if (vertices.size <= 4) "Pole: ${vertices.joinToString("–") { it.name }}"
+        else "Pole: ${vertices.first().name} … ${vertices.last().name} (${vertices.size} wierzchołków)"
 
     override fun compute() = polygonMeasures(vertices.map { it.coordinates }).map {
         CalculationOutput(values = mapOf(CalculationValue.AREA to it.area, CalculationValue.PERIMETER to it.perimeter))

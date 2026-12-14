@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  GK2 — pierwszy plan ikony adaptacyjnej (108 × 108 dp, strefa bezpieczna r = 33 dp).
-  Litera G jak w ikonie GeoKalk, lewy łuk z naprzemiennymi blokami jak podziałka łaty
-  niwelacyjnej, „2” w potędze. Ten sam rysunek to warstwa monochromatyczna (Android 13+).
+  GK2 — pierwszy plan ikony adaptacyjnej (108 × 108 dp): „GK²”.
+  G jak w ikonie GeoKalk; pionowa kreska K jako łata niwelacyjna (oś i naprzemienne bloki);
+  „2” w potędze. Ten sam rysunek to warstwa monochromatyczna (ikony tematyczne).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- G: górny łuk -->
-    <path android:pathData="M61.79,47.43 A18,18 0 0,0 41.84,42.09"
-        android:strokeWidth="6.0" android:strokeColor="#FFFFFF" android:strokeLineCap="round" />
-    <!-- G: dolny łuk i poprzeczka -->
-    <path android:pathData="M41.84,75.91 A18,18 0 0,0 66,59 L54,59"
-        android:strokeWidth="6.0" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <!-- Łata: oś i naprzemienne bloki co 10° -->
-    <path android:pathData="M41.67,76.38 A18.5,18.5 0 0,1 41.67,41.62 L42.01,42.56 A17.5,17.5 0 0,0 42.01,75.44 Z M41.84,75.91 A18,18 0 0,1 39,74.59 L40.5,71.99 A15,15 0 0,0 42.87,73.1 Z M37.5,77.19 A21,21 0 0,1 34.5,75.09 L36.43,72.79 A18,18 0 0,0 39,74.59 Z M36.43,72.79 A18,18 0 0,1 34.21,70.57 L36.51,68.64 A15,15 0 0,0 38.36,70.49 Z M31.91,72.5 A21,21 0 0,1 29.81,69.5 L32.41,68 A18,18 0 0,0 34.21,70.57 Z M32.41,68 A18,18 0 0,1 31.09,65.16 L33.9,64.13 A15,15 0 0,0 35.01,66.5 Z M28.27,66.18 A21,21 0 0,1 27.32,62.65 L30.27,62.13 A18,18 0 0,0 31.09,65.16 Z M30.27,62.13 A18,18 0 0,1 30,59 L33,59 A15,15 0 0,0 33.23,61.6 Z M27,59 A21,21 0 0,1 27.32,55.35 L30.27,55.87 A18,18 0 0,0 30,59 Z M30.27,55.87 A18,18 0 0,1 31.09,52.84 L33.9,53.87 A15,15 0 0,0 33.23,56.4 Z M28.27,51.82 A21,21 0 0,1 29.81,48.5 L32.41,50 A18,18 0 0,0 31.09,52.84 Z M32.41,50 A18,18 0 0,1 34.21,47.43 L36.51,49.36 A15,15 0 0,0 35.01,51.5 Z M31.91,45.5 A21,21 0 0,1 34.5,42.91 L36.43,45.21 A18,18 0 0,0 34.21,47.43 Z M36.43,45.21 A18,18 0 0,1 39,43.41 L40.5,46.01 A15,15 0 0,0 38.36,47.51 Z M37.5,40.81 A21,21 0 0,1 40.82,39.27 L41.84,42.09 A18,18 0 0,0 39,43.41 Z" android:fillColor="#FFFFFF" />
-    <!-- „2” w potędze -->
-    <path android:pathData="M64.49,31.51 A4.19,4.19 0 1,1 72.24,34.33 L65.05,40.45 L74.66,40.45"
-        android:strokeWidth="3.1" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- G -->
+    <path android:pathData="M45.58,49.97 A12.5,12.5 0 1,0 48.5,58 L41,58"
+        android:strokeWidth="5.0" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- K: pion jako łata -->
+    <path android:pathData="M58.3,45H59.2V71H58.3Z M56,45H58.75V48.25H56Z M58.75,48.25H61.5V51.5H58.75Z M56,51.5H58.75V54.75H56Z M58.75,54.75H61.5V58H58.75Z M56,58H58.75V61.25H56Z M58.75,61.25H61.5V64.5H58.75Z M56,64.5H58.75V67.75H56Z M58.75,67.75H61.5V71H58.75Z" android:fillColor="#FFFFFF" />
+    <!-- K: ramiona -->
+    <path android:pathData="M71.5,45.8 L61.7,58 L71.5,70.2"
+        android:strokeWidth="5.0" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- 2 w potędze -->
+    <path android:pathData="M69.3,33.69 A3.38,3.38 0 1,1 75.55,35.96 L69.9,40.6 L77.5,40.6"
+        android:strokeWidth="2.8" android:strokeColor="#FFFFFF" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>
