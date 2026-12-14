@@ -77,6 +77,10 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 
 Przycisk „Projekt przykładowy” na liście projektów tworzy (raz) projekt w Ryczowie (PL-2000/7): osnowa O1–O4 z wysokościami, granica działki 844/34 z ULDK (pole 0,0256 ha jak w KW) i po jednym obliczeniu każdego głównego typu w historii (`core/data/demo`).
 
+## Publikacja
+
+Wydanie w Sklepie Play (klucz przesyłania, `./gradlew :app:bundleRelease`, teksty, grafiki, polityka prywatności): [docs/play-store](docs/play-store/README.md).
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`): testy wszystkich modułów oraz build debug i release przy każdym pushu na `main`/`master`/`rebuild` i przy pull requestach; APK debug jako artefakt.

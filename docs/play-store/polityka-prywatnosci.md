@@ -1,0 +1,48 @@
+# Polityka prywatności — GK² Geodezyjny Kalkulator
+
+Obowiązuje od: 15 grudnia 2026 r.
+
+Aplikację GK² Geodezyjny Kalkulator (dalej „aplikacja”) udostępnia [imię i nazwisko / nazwa wydawcy]
+(dalej „wydawca”). Kontakt: [adres e-mail kontaktowy].
+
+## Jakie dane przetwarza aplikacja
+
+**Dane projektów** — punkty, współrzędne, wyniki obliczeń i ustawienia — są zapisywane wyłącznie
+w pamięci telefonu. Wydawca ich nie otrzymuje. Opuszczają telefon tylko wtedy, gdy użytkownik
+sam je wyeksportuje lub udostępni (np. plik CSV albo PDF) albo gdy włączona jest systemowa kopia
+zapasowa Androida (Google) — na zasadach ustawionych przez użytkownika w systemie.
+
+**Lokalizacja telefonu** — aplikacja prosi o zgodę na dostęp do lokalizacji dopiero po dotknięciu
+przycisku lokalizacji na mapie. Pozycja służy wyłącznie do pokazania jej na mapie i do wpisania
+współrzędnych nowego punktu. Nie jest zapisywana w tle ani wysyłana do wydawcy ani innych podmiotów.
+
+## Usługi zewnętrzne
+
+Część funkcji mapy korzysta z publicznych usług internetowych. Wysyłane są do nich wyłącznie
+zapytania potrzebne do działania funkcji, bez identyfikatorów użytkownika:
+
+- **OpenFreeMap** (tiles.openfreemap.org) — podkład mapy; zapytania o fragmenty mapy dla oglądanego obszaru;
+- **Główny Urząd Geodezji i Kartografii** — ortofotomapa i mapa działek (mapy.geoportal.gov.pl,
+  integracja.gugik.gov.pl) oraz usługa ULDK (uldk.gugik.gov.pl) — zapytania o oglądany obszar,
+  wpisany identyfikator lub numer działki albo współrzędne wskazanego na mapie miejsca.
+
+Jak każde połączenie internetowe, zapytania te ujawniają operatorom usług adres IP urządzenia.
+Przetwarzanie przez nich danych regulują ich własne zasady.
+
+## Czego aplikacja nie robi
+
+Aplikacja nie zawiera reklam ani narzędzi analitycznych, nie wymaga konta, nie zbiera
+identyfikatorów urządzenia i nie sprzedaje ani nie przekazuje danych osobom trzecim.
+
+## Usunięcie danych
+
+Projekt można usunąć w aplikacji (lista projektów). Odinstalowanie aplikacji usuwa wszystkie
+jej dane z telefonu.
+
+## Dzieci
+
+Aplikacja jest narzędziem dla dorosłych i nie jest kierowana do dzieci.
+
+## Zmiany
+
+O zmianach tej polityki informuje nowa data na początku dokumentu.

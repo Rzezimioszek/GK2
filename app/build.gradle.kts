@@ -1,9 +1,34 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+/**
+ * Klucz przesyłania (upload key) do Sklepu Play — poza repozytorium:
+ * plik keystore.properties w katalogu głównym (storeFile, storePassword, keyAlias, keyPassword)
+ * albo zmienne środowiskowe GK2_KEYSTORE_FILE / _PASSWORD / GK2_KEY_ALIAS / GK2_KEY_PASSWORD (CI).
+ * Bez nich wydanie buduje się niepodpisane (do sprawdzenia lokalnego).
+ */
+val releaseSigning: Map<String, String>? = run {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        val props = Properties().apply { file.inputStream().use(::load) }
+        listOf("storeFile", "storePassword", "keyAlias", "keyPassword").associateWith { props.getProperty(it) ?: "" }
+    } else {
+        System.getenv("GK2_KEYSTORE_FILE")?.let { path ->
+            mapOf(
+                "storeFile" to path,
+                "storePassword" to System.getenv("GK2_KEYSTORE_PASSWORD").orEmpty(),
+                "keyAlias" to System.getenv("GK2_KEY_ALIAS").orEmpty(),
+                "keyPassword" to System.getenv("GK2_KEY_PASSWORD").orEmpty(),
+            )
+        }
+    }
 }
 
 android {
@@ -18,10 +43,22 @@ android {
         applicationId = "com.wordpress.swiateklukasz.gk2"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 100
-        versionName = "2.0.0-dev"
+        // Kolejne wydania: zwiększaj versionCode (Sklep Play przyjmuje tylko większy niż poprzedni).
+        versionCode = 200
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        releaseSigning?.let { cfg ->
+            create("release") {
+                storeFile = rootProject.file(cfg.getValue("storeFile"))
+                storePassword = cfg.getValue("storePassword")
+                keyAlias = cfg.getValue("keyAlias")
+                keyPassword = cfg.getValue("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -29,6 +66,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -45,6 +83,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Interfejs jest po polsku — bez tłumaczeń bibliotek na ~80 języków (mniejszy pakiet).
+    androidResources {
+        localeFilters += listOf("pl", "en")
     }
 }
 
