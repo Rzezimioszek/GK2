@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -43,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.wordpress.swiateklukasz.gk2.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -270,7 +270,7 @@ fun MapTab(
         ) {
             if (bounds != null) {
                 SmallFloatingActionButton(onClick = { map?.let { fitCamera(it, bounds) } }) {
-                    Icon(Icons.Default.Place, contentDescription = "Pokaż wszystkie punkty")
+                    Icon(painterResource(R.drawable.ic_fit_points), contentDescription = "Pokaż wszystkie punkty")
                 }
             }
             SmallFloatingActionButton(
@@ -285,7 +285,7 @@ fun MapTab(
                     }
                 },
                 containerColor = if (locationOn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-            ) { Icon(Icons.Default.LocationOn, contentDescription = "Moja lokalizacja") }
+            ) { Icon(painterResource(R.drawable.ic_my_location), contentDescription = "Moja lokalizacja") }
         }
 
         val pos = position
