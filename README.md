@@ -1,4 +1,42 @@
 # GK2
-GK2, czyli Geo Kalk 2. W nawiązaniu do mojej starej apki Geo Kalk tworze jej wersję na współczesne wersje Androida.
 
-Aplikacja powstała na podstwie vibecodowego podejścia do kodowania z poprawkami wporwadzanymi manulanie przez człowieka.
+GK2, czyli Geo Kalk 2 — aplikacja na Androida do obliczeń geodezyjnych w terenie, następca mojej starej apki Geo Kalk.
+
+> **Trwa przebudowa (branch `rebuild`).** Stara wersja alpha leży w `legacy/` i pod tagiem `legacy-alpha-0.0.25` — służy tylko jako źródło do przenoszenia funkcji i nie jest budowana.
+
+## Funkcje (docelowo)
+
+- Projekty z własnymi ustawieniami jednostek kątowych (grady / stopnie / radiany) i precyzji.
+- Baza punktów projektu (X, Y, H), import/eksport TXT/CSV/GeoJSON.
+- Obliczenia: azymut i odległość, metoda biegunowa, domiary prostokątne, wcięcia (liniowe, kątowe, wstecz), pole powierzchni (Gauss), punkt na prostej, kąt z trzech punktów.
+- Historia obliczeń możliwa do odtworzenia.
+
+Konwencja polska: **X = Północ, Y = Wschód**.
+
+## Struktura
+
+| Moduł | Zawartość |
+|---|---|
+| `:app` | Aktywność, nawigacja (Navigation 3), ekrany w `feature/*` |
+| `:core:geodesy` | Czysty Kotlin/JVM: cała matematyka geodezyjna + testy. Zero zależności od Androida. |
+| `:core:data` | Room (schematy eksportowane do `core/data/schemas`), repozytoria, moduł Hilt |
+| `:core:designsystem` | Motyw `GK2Theme`, kolory, typografia, wspólne komponenty |
+
+Stos: Kotlin, Jetpack Compose + Material 3, Navigation 3, Hilt, Room, Coroutines/Flow. Wersje wszystkich zależności są w `gradle/libs.versions.toml`.
+
+## Budowanie
+
+Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii poleceń:
+
+```bash
+./gradlew assembleDebug        # APK debug (applicationId z sufiksem .debug)
+./gradlew test                 # testy jednostkowe, w tym :core:geodesy
+```
+
+## Zasady
+
+- Nowe obliczenia trafiają do `:core:geodesy` razem z testami.
+- Kolory definiujemy tylko w `core/designsystem` — ekrany używają `MaterialTheme.colorScheme`.
+- Zmiana schematu bazy = nowa wersja + migracja. Bez `fallbackToDestructiveMigration`.
+
+Aplikacja powstała w podejściu vibecodowym z ręcznymi poprawkami.
