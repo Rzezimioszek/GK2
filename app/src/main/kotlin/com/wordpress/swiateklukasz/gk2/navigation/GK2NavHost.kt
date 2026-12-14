@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.wordpress.swiateklukasz.gk2.feature.calc.CalculatorScreen
 import com.wordpress.swiateklukasz.gk2.feature.project.ProjectHomeScreen
 import com.wordpress.swiateklukasz.gk2.feature.projects.ProjectListScreen
 
@@ -31,7 +32,16 @@ fun GK2NavHost() {
             }
             entry<ProjectRoute> { route ->
                 ProjectHomeScreen(
-                    projectName = route.projectName,
+                    projectId = route.projectId,
+                    initialName = route.projectName,
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenCalculator = { type -> backStack.add(CalculatorRoute(route.projectId, type)) },
+                )
+            }
+            entry<CalculatorRoute> { route ->
+                CalculatorScreen(
+                    projectId = route.projectId,
+                    type = route.type,
                     onBack = { backStack.removeLastOrNull() },
                 )
             }

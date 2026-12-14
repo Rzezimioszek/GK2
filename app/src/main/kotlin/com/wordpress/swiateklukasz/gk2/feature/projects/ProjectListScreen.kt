@@ -42,9 +42,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpress.swiateklukasz.gk2.core.data.model.Project
 import com.wordpress.swiateklukasz.gk2.core.designsystem.theme.GK2Theme
+import com.wordpress.swiateklukasz.gk2.ui.displayName
+import com.wordpress.swiateklukasz.gk2.ui.formatDate
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun ProjectListScreen(
@@ -156,7 +156,7 @@ private fun ProjectCard(project: Project, onClick: () -> Unit, onDelete: () -> U
                 Text(project.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = "Kąty: ${project.angleUnit.displayName} · zmieniony " +
-                        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(project.updatedAt)),
+                        formatDate(project.updatedAt),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -206,13 +206,6 @@ private fun CreateProjectDialog(onDismiss: () -> Unit, onConfirm: (String) -> Un
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
     )
 }
-
-private val AngleUnit.displayName: String
-    get() = when (this) {
-        AngleUnit.GRAD -> "grady"
-        AngleUnit.DEG -> "stopnie"
-        AngleUnit.RAD -> "radiany"
-    }
 
 @Preview(showBackground = true)
 @Composable

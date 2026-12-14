@@ -53,6 +53,14 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - `CalculationRepository`: obliczenie (`CalculationInput` — typy: azymut i odległość, biegunowa, domiary, wcięcia, wcięcie wstecz, pole, ciąg) jest liczone, zapisywane razem z wynikami i wyznaczonymi punktami w jednej transakcji. Wejście przechowuje kopie współrzędnych użytych punktów, więc `verify()` odtwarza wynik nawet po zmianie lub usunięciu punktu.
 - Testy na JVM (Robolectric): repozytoria, kaskady, migracja 1→2 (`MigrationTest`), parser i eksport, format JSON.
 
+## Interfejs (`:app`)
+
+- Projekt: karty Punkty / Obliczenia / Szkic / Historia (telefon — dolny pasek, ekran ≥ 600 dp — pasek boczny), ustawienia projektu (nazwa, jednostka kątów, dokładność).
+- Punkty: wyszukiwarka (numer, kod), edytor w arkuszu dolnym, import pliku (systemowy wybór pliku, kodowanie UTF-8 lub Windows-1250, raport błędnych linii), eksport TXT/CSV/GeoJSON — zapis pliku lub udostępnienie.
+- Obliczenia: wspólny `CalculatorScaffold` — formularz, wynik liczony na bieżąco, zapis punktów i wpisu w historii; na szerokim ekranie formularz i wynik obok siebie. Kąty w jednostce projektu, także zapisem „54 26 55” (° ′ ″) i „245 57 20” (g c cc).
+- Historia: dane wejściowe i wyniki zapisu, „Przelicz ponownie” (kontrola zapisu), usuwanie.
+- Szkic: punkty w układzie X = północ w górę, przesuwanie i powiększanie, podziałka.
+
 ## Zasady
 
 - Nowe obliczenia trafiają do `:core:geodesy` razem z testami.
