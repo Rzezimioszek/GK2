@@ -33,6 +33,14 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 ./gradlew test                 # testy jednostkowe, w tym :core:geodesy
 ```
 
+## Rdzeń obliczeniowy (`:core:geodesy`)
+
+- `Angle` — kąt jako typ (wewnętrznie radiany); `Angle.grad(…)`, `Angle.deg(…)`, `valueIn(unit)`.
+- `Coordinates(x, y)` — sama geometria, bez nazw i identyfikatorów.
+- Każde obliczenie zwraca `GeodesyResult`: `Success(wynik)` albo `Failure(GeodesyError)` (np. `NO_INTERSECTION`, `DANGER_CIRCLE`).
+- Funkcje: `azimuthAndDistance`, `horizontalAngle`, `polarPoint`, `polarPointFromReference`, `orthogonalPoint`, `lineOffsets`, `pointOnLine`, `linearIntersection`, `angularIntersection`, `resection`, `polygonMeasures`.
+- Konwencje: azymuty i kąty w prawo od Północy; domiar i strona (`Side`) liczone patrząc z A na B, dodatni domiar = w prawo.
+
 ## Zasady
 
 - Nowe obliczenia trafiają do `:core:geodesy` razem z testami.
