@@ -39,8 +39,10 @@ Otwórz katalog główny repozytorium w Android Studio (nie `legacy/`). Z linii 
 - `Coordinates(x, y)` — sama geometria, bez nazw i identyfikatorów.
 - Każde obliczenie zwraca `GeodesyResult`: `Success(wynik)` albo `Failure(GeodesyError)` (np. `NO_INTERSECTION`, `DANGER_CIRCLE`).
 - Funkcje: `azimuthAndDistance`, `horizontalAngle`, `polarPoint`, `polarPointFromReference`, `orthogonalPoint`, `lineOffsets`, `pointOnLine`, `orthogonalSurvey` (linia pomiarowa z miarą końcową), `lineIntersection`, `linearIntersection`, `angularIntersection`, `resection`, `openTraverse` (ciąg otwarty dwustronnie nawiązany, wyrównanie przybliżone), `polygonMeasures`.
+- Wyrównanie (metoda pośrednicząca): `linearLeastSquares`, `weightedMean`, `adjustLevelingNetwork` (sieć niwelacyjna), `adjustNetwork` (sieć pozioma: kąty, kierunki z niewiadomą orientacyjną, azymuty, długości; punkty stałe lub częściowo stałe) z oceną dokładności i elipsą błędów (`errorEllipse`), `helmertTransformation`.
+- Geodezja inżynieryjna: `polarStakeout` (miary biegunowe), `requiredSeriesCount`, `angularStakeoutShift`, `stakeoutCorrection` (poprawki trasowania), `circularCurve`, `Clothoid`/`clothoidElements`/`transitionCurve` (trasa z symetrycznymi klotoidami), `stationHeightFromBenchmark`/`gradeLineHeight`/`zenithAngleForHeight` (linia o zadanym spadku), `fitPlane` i `gridEarthworks` (niwelacja siatkowa, bilans mas).
 - Konwencje: azymuty i kąty w prawo od Północy; domiar i strona (`Side`) liczone patrząc z A na B, dodatni domiar = w prawo.
-- Testy obejmują przykłady liczbowe z podręcznika A. Jagielski, „Geodezja I” (rozdz. 8: tab. 8.2, rys. 8.15) oraz porównanie z jego wzorami w symbolice Hausbrandta.
+- Testy obejmują przykłady liczbowe z podręcznika A. Jagielski, „Geodezja I” (rozdz. 8: tab. 8.2, rys. 8.15) oraz porównanie z jego wzorami w symbolice Hausbrandta, a także przykłady ze skryptu T. Gargula „Rachunek wyrównawczy. Przykłady opracowania ćwiczeń” (2005) — rozbieżności z wydrukiem są opisane w testach.
 
 ## Zasady
 

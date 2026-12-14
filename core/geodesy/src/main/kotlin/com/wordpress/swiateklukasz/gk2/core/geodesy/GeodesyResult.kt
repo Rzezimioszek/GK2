@@ -49,6 +49,21 @@ enum class GeodesyError {
 
     /** Liczba obserwacji nie pasuje do zadania (np. w ciągu kątów musi być o jeden więcej niż boków). */
     OBSERVATION_COUNT_MISMATCH,
+
+    /** Waga lub błąd średni obserwacji nie jest liczbą dodatnią. */
+    INVALID_WEIGHT,
+
+    /** Układ równań normalnych jest osobliwy — za mało obserwacji lub brak nawiązania (punktów stałych). */
+    SINGULAR_SYSTEM,
+
+    /** Iteracje wyrównania się nie zbiegają — zbyt odległe współrzędne przybliżone lub błędne obserwacje. */
+    NOT_CONVERGED,
+
+    /** Elementy krzywej nie mieszczą się w zadanym kącie zwrotu trasy (np. za długie klotoidy). */
+    CURVE_DOES_NOT_FIT,
+
+    /** Brak punktu o podanym identyfikatorze lub brak jego wysokości/współrzędnych przybliżonych. */
+    UNKNOWN_POINT,
 }
 
 internal fun <T> success(value: T): GeodesyResult<T> = GeodesyResult.Success(value)
