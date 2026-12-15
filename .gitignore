@@ -20,3 +20,6 @@ keystore.properties
 
 # Logi
 *.log
+
+# Gotowe pakiety do Sklepu Play
+/release/

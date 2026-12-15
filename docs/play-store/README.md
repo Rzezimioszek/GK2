@@ -1,76 +1,109 @@
-# Publikacja w Sklepie Google Play
+# Publikacja w Sklepie Google Play — instrukcja
 
-Materiały i instrukcja wydania GK² Geodezyjny Kalkulator 2.0.0.
+GK² Geodezyjny Kalkulator **2.0.0** (versionCode 200), identyfikator **`io.github.rzezimioszek.gk2`**.
+Identyfikatora nie można zmienić po pierwszej publikacji.
+
+## Materiały w tym katalogu
 
 | Plik | Do czego |
 |---|---|
-| [opis-w-sklepie.md](opis-w-sklepie.md) | Nazwa, krótki i pełny opis, kategoria, tagi, „Co nowego” |
-| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — trzeba ją opublikować pod publicznym adresem URL (np. GitHub Pages: `https://rzezimioszek.github.io/…`) |
-| [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) | Odpowiedzi do formularza „Bezpieczeństwo danych”, oceny treści i grupy docelowej |
-| `grafiki/icon-512.png` | Ikona aplikacji 512 × 512 |
+| [opis-w-sklepie.md](opis-w-sklepie.md) | Nazwa, krótki i pełny opis, kategoria, „Co nowego” |
+| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — opublikuj pod publicznym adresem URL |
+| [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) | Odpowiedzi: bezpieczeństwo danych, ocena treści, grupa docelowa, uprawnienia |
+| `grafiki/icon-512.png` | Ikona 512 × 512 |
 | `grafiki/feature-1024x500.png` | Grafika promocyjna 1024 × 500 |
-| `grafiki/zrzuty/*.png` | Zrzuty ekranu telefonu 1080 × 2160 (projekt przykładowy) |
+| `grafiki/zrzuty/*.png` | 7 zrzutów ekranu telefonu 1080 × 2160 |
 
-## 1. Klucz przesyłania (jednorazowo)
+---
 
-Sklep Play podpisuje aplikację własnym kluczem (Podpisywanie aplikacji przez Google Play),
-a my podpisujemy pakiet **kluczem przesyłania**. Klucz i hasła trzymaj poza repozytorium
-(`*.jks` i `keystore.properties` są w `.gitignore`) i zrób kopię zapasową — bez niego nie
-wydasz aktualizacji (można go tylko zresetować przez pomoc Google).
-
-Identyfikator aplikacji: **`io.github.rzezimioszek.gk2`** (odwrócona domena konta GitHub
-`rzezimioszek.github.io`) — po pierwszej publikacji nie można go zmienić. Stara aplikacja GK2
-(`com.wordpress.swiateklukasz.gk2`, nigdy niepublikowana) to dla systemu inna aplikacja —
-obie mogą być zainstalowane jednocześnie.
-
-Utworzenie klucza:
+## Krok 1. Klucz przesyłania (jednorazowo)
 
 ```bash
-keytool -genkeypair -v -keystore ~/klucze/gk2-upload.jks -alias gk2-upload -keyalg RSA -keysize 4096 -validity 10000
+./tools/utworz-klucz.sh
 ```
 
-`keystore.properties` w katalogu głównym repozytorium:
+Skrypt pyta o nazwę wydawcy i hasło (niewidoczne), tworzy `~/klucze/gk2-upload.jks`
+(RSA 4096, ważny 10 000 dni, alias `gk2-upload`) i `keystore.properties` w katalogu repozytorium
+(oba pliki tylko do odczytu dla właściciela; `*.jks` i `keystore.properties` są w `.gitignore`).
 
-```properties
-storeFile=/home/…/klucze/gk2-upload.jks
-storePassword=…
-keyAlias=gk2-upload
-keyPassword=…
-```
+**Kopia zapasowa:** plik `~/klucze/gk2-upload.jks` na nośnik zewnętrzny, hasło do menedżera haseł.
+Utratę klucza przesyłania można naprawić tylko wnioskiem o reset w Konsoli Play (trwa kilka dni).
 
-Na CI zamiast pliku: zmienne `GK2_KEYSTORE_FILE`, `GK2_KEYSTORE_PASSWORD`, `GK2_KEY_ALIAS`, `GK2_KEY_PASSWORD`.
+Na CI zamiast pliku `keystore.properties`: zmienne `GK2_KEYSTORE_FILE`, `GK2_KEYSTORE_PASSWORD`,
+`GK2_KEY_ALIAS`, `GK2_KEY_PASSWORD`.
 
-## 2. Zbudowanie pakietu
+## Krok 2. Zbudowanie i sprawdzenie pakietu
 
 ```bash
 ./gradlew test :app:bundleRelease
 ```
 
-Wynik: `app/build/outputs/bundle/release/app-release.aab` (podpisany, gdy jest klucz).
-Przed każdym wydaniem zwiększ `versionCode` (i `versionName`) w `app/build.gradle.kts`.
+Wynik: `app/build/outputs/bundle/release/app-release.aab`. Sprawdzenie podpisu:
 
-Sprawdzenie wersji release (R8) na urządzeniu bez Sklepu Play — z pakietu AAB przez
-[bundletool](https://developer.android.com/tools/bundletool) albo `./gradlew :app:assembleRelease`
-podpisany kluczem testowym.
+```bash
+keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
+```
 
-## 3. Konsola Play
+(właściciel = nazwa podana przy tworzeniu klucza). Kopia gotowego pakietu z numerem wersji trafia też do
+`release/GK2-2.0.0-200.aab` (katalog poza repozytorium — w `.gitignore`).
 
-1. Utwórz aplikację: nazwa „GK² Geodezyjny Kalkulator”, język domyślny polski, aplikacja, bezpłatna.
-2. **Konfiguracja aplikacji**: polityka prywatności (URL), dostęp do aplikacji — „wszystkie funkcje
-   dostępne bez ograniczeń”, reklamy — „nie”, ocena treści, grupa docelowa, bezpieczeństwo danych,
-   aplikacja rządowa — „nie”, usługi finansowe/zdrowie — „nie dotyczy”
-   (odpowiedzi: [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md)).
-3. **Główna strona aplikacji**: teksty z [opis-w-sklepie.md](opis-w-sklepie.md), grafiki z `grafiki/`.
-4. **Testy**: najpierw ścieżka testów wewnętrznych (do 100 testerów, bez weryfikacji) — prześlij
-   `app-release.aab`, sprawdź raport przed publikacją (Pre-launch report).
-   Nowe konta deweloperów osobistych muszą przed produkcją przeprowadzić test zamknięty
-   (co najmniej 12 testerów przez 14 dni).
-5. **Produkcja**: utwórz wersję, wgraj AAB, wklej „Co nowego”, wyślij do sprawdzenia.
+Przed każdym kolejnym wydaniem zwiększ `versionCode` i `versionName` w `app/build.gradle.kts`.
+
+## Krok 3. Konto i aplikacja w Konsoli Play
+
+1. Konto deweloperskie: <https://play.google.com/console/signup> (opłata jednorazowa 25 USD,
+   weryfikacja tożsamości). Konto **osobiste** utworzone po listopadzie 2023 musi przed produkcją
+   przejść test zamknięty (krok 6).
+2. **Utwórz aplikację**: nazwa „GK² Geodezyjny Kalkulator”, język domyślny **polski (pl-PL)**,
+   typ **aplikacja**, **bezpłatna**; zaakceptuj zasady programu i przepisy eksportowe USA.
+
+## Krok 4. Konfiguracja aplikacji (Panel → „Skonfiguruj aplikację”)
+
+| Sekcja | Co wpisać |
+|---|---|
+| Polityka prywatności | URL opublikowanej [polityki](polityka-prywatnosci.md) — wcześniej uzupełnij w niej `[…]` (wydawca, e-mail) |
+| Dostęp do aplikacji | Wszystkie funkcje dostępne bez ograniczeń |
+| Reklamy | Nie zawiera reklam |
+| Ocena treści | Kwestionariusz IARC wg [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) |
+| Grupa docelowa | 18+ |
+| Bezpieczeństwo danych | wg [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) |
+| Aplikacje rządowe | Nie |
+| Usługi finansowe, zdrowie | Nie dotyczy |
+| Identyfikator wyświetlania reklam | Nie używa |
+| Kategoria i dane kontaktowe | Narzędzia; e-mail kontaktowy (publiczny w sklepie) |
+
+**Publikacja polityki prywatności przez GitHub Pages** (bezpłatnie, domena pasuje do identyfikatora):
+utwórz publiczne repozytorium `rzezimioszek.github.io`, dodaj plik `gk2/polityka-prywatnosci.md`
+(treść z tego katalogu) i włącz Pages w ustawieniach repozytorium — adres:
+`https://rzezimioszek.github.io/gk2/polityka-prywatnosci`.
+
+## Krok 5. Strona aplikacji w sklepie (Rozwój → „Główna strona aplikacji”)
+
+- Nazwa, krótki i pełny opis — z [opis-w-sklepie.md](opis-w-sklepie.md).
+- Ikona: `grafiki/icon-512.png`; grafika: `grafiki/feature-1024x500.png`.
+- Zrzuty telefonu: `grafiki/zrzuty/01…07` (w tej kolejności). Tablety — opcjonalnie.
+
+## Krok 6. Testy
+
+1. **Testy wewnętrzne** (Testowanie → Testy wewnętrzne): utwórz listę testerów (adresy Gmail),
+   **Utwórz wersję** → przy pierwszym wydaniu zaakceptuj **Podpisywanie aplikacji przez Google Play**
+   (klucz generowany przez Google — zalecane) → prześlij `app-release.aab` → nazwa wersji `2.0.0`
+   → „Co nowego” z [opis-w-sklepie.md](opis-w-sklepie.md) → Zapisz → Sprawdź → Wdróż.
+   Testerzy instalują przez link z zakładki „Testerzy”.
+2. Przejrzyj **Raport przed opublikowaniem** (automatyczne testy na urządzeniach Google).
+3. **Test zamknięty** (wymagany dla nowych kont osobistych): co najmniej **12 testerów**
+   z włączonym testem przez **14 dni** bez przerwy; potem w Panelu „Poproś o dostęp do wersji produkcyjnej”.
+
+## Krok 7. Produkcja
+
+Produkcja → Utwórz wersję → „Dodaj z biblioteki” (ten sam AAB z testów) → kraje (np. Polska
+lub wszystkie) → Wyślij do sprawdzenia. Pierwsza weryfikacja trwa zwykle od kilku godzin do kilku dni.
 
 ## Lista kontrolna wydania
 
 - [ ] `./gradlew test` — wszystkie testy przechodzą
 - [ ] `versionCode` większy niż w poprzednim wydaniu
-- [ ] wersja release uruchomiona na urządzeniu: projekt przykładowy, historia, mapa, eksport PDF
-- [ ] polityka prywatności opublikowana i adres wpisany w Konsoli Play
-- [ ] kopia zapasowa klucza przesyłania i haseł
+- [ ] wersja release sprawdzona na urządzeniu (projekt przykładowy, historia, mapa, eksport PDF)
+- [ ] `keytool -printcert -jarfile …aab` pokazuje klucz przesyłania
+- [ ] polityka prywatności opublikowana, URL w Konsoli Play
+- [ ] kopia zapasowa klucza i hasła
