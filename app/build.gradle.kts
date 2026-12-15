@@ -40,7 +40,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wordpress.swiateklukasz.gk2"
+        // Identyfikator w Sklepie Play — po pierwszej publikacji nie można go zmienić.
+        // (Pakiet kodu, namespace, zostaje com.wordpress.swiateklukasz.gk2 — nie jest widoczny w sklepie.)
+        applicationId = "io.github.rzezimioszek.gk2"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // Kolejne wydania: zwiększaj versionCode (Sklep Play przyjmuje tylko większy niż poprzedni).

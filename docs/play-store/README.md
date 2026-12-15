@@ -5,7 +5,7 @@ Materiały i instrukcja wydania GK² Geodezyjny Kalkulator 2.0.0.
 | Plik | Do czego |
 |---|---|
 | [opis-w-sklepie.md](opis-w-sklepie.md) | Nazwa, krótki i pełny opis, kategoria, tagi, „Co nowego” |
-| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — trzeba ją opublikować pod publicznym adresem URL |
+| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — trzeba ją opublikować pod publicznym adresem URL (np. GitHub Pages: `https://rzezimioszek.github.io/…`) |
 | [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) | Odpowiedzi do formularza „Bezpieczeństwo danych”, oceny treści i grupy docelowej |
 | `grafiki/icon-512.png` | Ikona aplikacji 512 × 512 |
 | `grafiki/feature-1024x500.png` | Grafika promocyjna 1024 × 500 |
@@ -18,11 +18,12 @@ a my podpisujemy pakiet **kluczem przesyłania**. Klucz i hasła trzymaj poza re
 (`*.jks` i `keystore.properties` są w `.gitignore`) i zrób kopię zapasową — bez niego nie
 wydasz aktualizacji (można go tylko zresetować przez pomoc Google).
 
-> Jeśli stara wersja GK2 (`com.wordpress.swiateklukasz.gk2`) jest już w Sklepie Play,
-> użyj **jej** klucza przesyłania — nowe wydanie to aktualizacja tej samej aplikacji
-> (versionCode 200 jest większy niż w starej wersji).
+Identyfikator aplikacji: **`io.github.rzezimioszek.gk2`** (odwrócona domena konta GitHub
+`rzezimioszek.github.io`) — po pierwszej publikacji nie można go zmienić. Stara aplikacja GK2
+(`com.wordpress.swiateklukasz.gk2`, nigdy niepublikowana) to dla systemu inna aplikacja —
+obie mogą być zainstalowane jednocześnie.
 
-Nowy klucz:
+Utworzenie klucza:
 
 ```bash
 keytool -genkeypair -v -keystore ~/klucze/gk2-upload.jks -alias gk2-upload -keyalg RSA -keysize 4096 -validity 10000
@@ -54,7 +55,7 @@ podpisany kluczem testowym.
 
 ## 3. Konsola Play
 
-1. Utwórz aplikację (albo otwórz istniejącą): język domyślny polski, aplikacja, bezpłatna.
+1. Utwórz aplikację: nazwa „GK² Geodezyjny Kalkulator”, język domyślny polski, aplikacja, bezpłatna.
 2. **Konfiguracja aplikacji**: polityka prywatności (URL), dostęp do aplikacji — „wszystkie funkcje
    dostępne bez ograniczeń”, reklamy — „nie”, ocena treści, grupa docelowa, bezpieczeństwo danych,
    aplikacja rządowa — „nie”, usługi finansowe/zdrowie — „nie dotyczy”
