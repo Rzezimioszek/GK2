@@ -8,7 +8,7 @@ Identyfikatora nie można zmienić po pierwszej publikacji.
 | Plik | Do czego |
 |---|---|
 | [opis-w-sklepie.md](opis-w-sklepie.md) | Nazwa, krótki i pełny opis, kategoria, „Co nowego” |
-| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — opublikuj pod publicznym adresem URL |
+| [polityka-prywatnosci.md](polityka-prywatnosci.md) | Polityka prywatności — opublikowana: https://rzezimioszek.github.io/GK2/polityka-prywatnosci.html |
 | [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) | Odpowiedzi: bezpieczeństwo danych, ocena treści, grupa docelowa, uprawnienia |
 | `grafiki/icon-512.png` | Ikona 512 × 512 |
 | `grafiki/feature-1024x500.png` | Grafika promocyjna 1024 × 500 |
@@ -61,7 +61,7 @@ Przed każdym kolejnym wydaniem zwiększ `versionCode` i `versionName` w `app/bu
 
 | Sekcja | Co wpisać |
 |---|---|
-| Polityka prywatności | URL opublikowanej [polityki](polityka-prywatnosci.md) — wcześniej uzupełnij w niej `[…]` (wydawca, e-mail) |
+| Polityka prywatności | `https://rzezimioszek.github.io/GK2/polityka-prywatnosci.html` |
 | Dostęp do aplikacji | Wszystkie funkcje dostępne bez ograniczeń |
 | Reklamy | Nie zawiera reklam |
 | Ocena treści | Kwestionariusz IARC wg [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) |
@@ -72,10 +72,10 @@ Przed każdym kolejnym wydaniem zwiększ `versionCode` i `versionName` w `app/bu
 | Identyfikator wyświetlania reklam | Nie używa |
 | Kategoria i dane kontaktowe | Narzędzia; e-mail kontaktowy (publiczny w sklepie) |
 
-**Publikacja polityki prywatności przez GitHub Pages** (bezpłatnie, domena pasuje do identyfikatora):
-utwórz publiczne repozytorium `rzezimioszek.github.io`, dodaj plik `gk2/polityka-prywatnosci.md`
-(treść z tego katalogu) i włącz Pages w ustawieniach repozytorium — adres:
-`https://rzezimioszek.github.io/gk2/polityka-prywatnosci`.
+**Polityka prywatności na GitHub Pages:** strona jest w gałęzi `gh-pages` repozytorium GK2
+(pliki HTML wygenerowane z [polityka-prywatnosci.md](polityka-prywatnosci.md)) pod adresem
+`https://rzezimioszek.github.io/GK2/polityka-prywatnosci.html`. Po zmianie polityki zaktualizuj
+datę „Obowiązuje od”, wygeneruj HTML na nowo i wypchnij gałąź `gh-pages`.
 
 ## Krok 5. Strona aplikacji w sklepie (Rozwój → „Główna strona aplikacji”)
 
@@ -105,5 +105,6 @@ lub wszystkie) → Wyślij do sprawdzenia. Pierwsza weryfikacja trwa zwykle od k
 - [ ] `versionCode` większy niż w poprzednim wydaniu
 - [ ] wersja release sprawdzona na urządzeniu (projekt przykładowy, historia, mapa, eksport PDF)
 - [ ] `keytool -printcert -jarfile …aab` pokazuje klucz przesyłania
-- [ ] polityka prywatności opublikowana, URL w Konsoli Play
+- [x] polityka prywatności opublikowana
+- [ ] URL polityki wpisany w Konsoli Play
 - [ ] kopia zapasowa klucza i hasła

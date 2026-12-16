@@ -2,8 +2,8 @@
 
 Obowiązuje od: 15 grudnia 2026 r.
 
-Aplikację GK² Geodezyjny Kalkulator (dalej „aplikacja”) udostępnia [imię i nazwisko / nazwa wydawcy]
-(dalej „wydawca”). Kontakt: [adres e-mail kontaktowy].
+Aplikację GK² Geodezyjny Kalkulator (dalej „aplikacja”) udostępnia Łukasz Świątek
+(dalej „wydawca”). Kontakt: lukasz.swiatek1996@gmail.com.
 
 ## Jakie dane przetwarza aplikacja
 
