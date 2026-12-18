@@ -3,7 +3,7 @@ package com.wordpress.swiateklukasz.gk2.core.data.model
 import com.wordpress.swiateklukasz.gk2.core.geodesy.Coordinates
 
 /** Skąd punkt pochodzi — przydatne przy filtrowaniu i przy kontroli danych. */
-enum class PointOrigin { MANUAL, IMPORTED, CALCULATED }
+enum class PointOrigin { MANUAL, IMPORTED, CALCULATED, MEASURED }
 
 /**
  * Punkt projektu. [name] (numer punktu) jest unikalny w obrębie projektu.

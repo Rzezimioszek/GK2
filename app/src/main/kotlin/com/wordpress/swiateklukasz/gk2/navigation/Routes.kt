@@ -11,6 +11,10 @@ data object ProjectListRoute : NavKey
 @Serializable
 data class ProjectRoute(val projectId: Long, val projectName: String) : NavKey
 
+/** Pomiar GNSS w projekcie. */
+@Serializable
+data class GnssRoute(val projectId: Long) : NavKey
+
 /** Kalkulator naukowy; [projectId] ≤ 0 — bez projektu. */
 @Serializable
 data class ScientificCalculatorRoute(val projectId: Long = -1) : NavKey

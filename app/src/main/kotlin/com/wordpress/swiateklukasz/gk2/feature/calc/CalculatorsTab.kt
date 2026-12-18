@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 
 /** Lista kalkulatorów (siatka, na szerokim ekranie kilka kolumn). */
 @Composable
-fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValues, onOpenScientific: () -> Unit = {}) {
+fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValues, onOpenScientific: () -> Unit = {}, onOpenGnss: () -> Unit = {}) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 300.dp),
         contentPadding = PaddingValues(
@@ -45,6 +45,18 @@ fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValu
                     Text("Kalkulator naukowy", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Ręczne obliczenia krok po kroku w stylu Casio: kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item {
+            ElevatedCard(onClick = onOpenGnss, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Pomiar GNSS", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Pozycja z telefonu: satelity GPS/GLONASS/Galileo/BeiDou, dokładność, zapis punktów jako średnia z epok",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
