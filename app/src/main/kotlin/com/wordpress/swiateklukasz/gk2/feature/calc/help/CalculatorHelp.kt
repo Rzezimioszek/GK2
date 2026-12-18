@@ -2,6 +2,8 @@ package com.wordpress.swiateklukasz.gk2.feature.calc.help
 
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AngularIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AreaInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ContoursInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.EarthworksInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
@@ -37,6 +39,8 @@ fun CalculationInput.calculatorType(): CalculatorType = when (this) {
     is HelmertInput -> CalculatorType.TRANSFORMATION
     is CircularCurveInput -> CalculatorType.CIRCULAR_CURVE
     is TransitionCurveInput -> CalculatorType.TRANSITION_CURVE
+    is EarthworksInput -> CalculatorType.EARTHWORKS
+    is ContoursInput -> CalculatorType.CONTOURS
 }
 
 private val CONVENTIONS = HelpSection(
@@ -461,6 +465,82 @@ fun CalculatorType.help(): CalculatorHelp = when (this) {
             HelpSection("Szkic", listOf("Styczne, klotoidy O1–P1 i P2–O2, łuk P1–P2, punkty główne i pośrednie.")),
             CONVENTIONS,
             sources("$TRASY — trasa z symetrycznymi krzywymi przejściowymi."),
+        ),
+    )
+    CalculatorType.EARTHWORKS -> CalculatorHelp(
+        "Objętości wykopu i nasypu między powierzchnią terenu a powierzchnią projektową. Teren opisuje model TIN — " +
+            "sieć trójkątów z triangulacji Delaunaya wybranych punktów z wysokością H.",
+        listOf(
+            HelpSection(
+                "Dane",
+                listOf(
+                    "Punkty terenu z wysokością H (np. z niwelacji siatkowej, tachimetrii, GNSS). Obszar obliczenia to otoczka wypukła punktów.",
+                    "Powierzchnia projektowa: poziom o zadanej wysokości, poziom zrównoważony albo płaszczyzna MNK.",
+                    "Opcjonalnie maksymalny bok trójkąta — usuwa długie trójkąty na obrzeżach, gdy obszar nie jest wypukły.",
+                ),
+            ),
+            HelpSection(
+                "Wysokość robocza",
+                listOf(
+                    "= d = H_projekt − H_teren   (d > 0 — nasyp, d < 0 — wykop)",
+                ),
+            ),
+            HelpSection(
+                "Objętość w trójkącie",
+                listOf(
+                    "W trójkącie d zmienia się liniowo, więc objętość graniastosłupa jest ścisła:",
+                    "= V = P·(d₁ + d₂ + d₃)/3",
+                    "Trójkąt przecięty linią robót zerowych dzieli się na część przy wierzchołku o odmiennym znaku d₁ i resztę:",
+                    "= V₁ = P·d₁³ / [3·(d₁ − d₂)·(d₁ − d₃)],   P₁ = P·d₁² / [(d₁ − d₂)·(d₁ − d₃)]",
+                ),
+            ),
+            HelpSection(
+                "Poziom zrównoważony",
+                listOf(
+                    "Wysokość, przy której wykop równa się nasypowi — średnia wysokość terenu ważona polami trójkątów:",
+                    "= H₀ = Σ Pₜ·h̄ₜ / Σ Pₜ   (h̄ₜ — średnia wysokość wierzchołków trójkąta)",
+                    "Płaszczyzna MNK: H = H₀ + e_x·(x − X₀) + e_y·(y − Y₀), dopasowana do punktów i przesunięta tak, by masy się bilansowały.",
+                ),
+            ),
+            HelpSection(
+                "Wynik",
+                listOf(
+                    "Wykop, nasyp, bilans (nasyp − wykop: dodatni — brakuje ziemi, ujemny — nadmiar), pola wykopu i nasypu, wysokości robocze w punktach.",
+                    "Objętości są geometryczne — bez współczynników spulchnienia gruntu.",
+                ),
+            ),
+            HelpSection("Szkic", listOf("Trójkąty modelu: czerwone — wykop, niebieskie — nasyp; linia przerywana — linia robót zerowych; przy punktach wysokości robocze.")),
+            CONVENTIONS,
+            sources("$JAGIELSKI — niwelacja powierzchniowa i obliczanie objętości mas ziemnych."),
+        ),
+    )
+    CalculatorType.CONTOURS -> CalculatorHelp(
+        "Warstwice — linie łączące punkty o tej samej wysokości — interpolowane liniowo w trójkątach modelu terenu (TIN).",
+        listOf(
+            HelpSection(
+                "Dane",
+                listOf(
+                    "Punkty z wysokością H rozmieszczone na badanym terenie (pikiety w charakterystycznych miejscach: grzbiety, doliny, załomy).",
+                    "Cięcie warstwic — odstęp wysokości, np. 0,5 m lub 1 m. Warstwice leżą na wielokrotnościach cięcia.",
+                ),
+            ),
+            HelpSection(
+                "Interpolacja",
+                listOf(
+                    "Na boku trójkąta między punktami o wysokościach H₁ < h < H₂ warstwica h przechodzi w miejscu:",
+                    "= t = (h − H₁) / (H₂ − H₁),   P = P₁ + t·(P₂ − P₁)",
+                    "Odcinki z sąsiednich trójkątów łączone są w ciągłe linie.",
+                ),
+            ),
+            HelpSection(
+                "Szkic",
+                listOf(
+                    "Co piąta warstwica (zasadnicza) grubsza i opisana wysokością; pozostałe cieńsze. Cienkie linie — trójkąty modelu, przy punktach wysokości H.",
+                    "Warstwice są proste w trójkątach — jakość zależy od gęstości i rozmieszczenia punktów.",
+                ),
+            ),
+            CONVENTIONS,
+            sources("$JAGIELSKI — rzeźba terenu i warstwice, interpolacja warstwic."),
         ),
     )
 }

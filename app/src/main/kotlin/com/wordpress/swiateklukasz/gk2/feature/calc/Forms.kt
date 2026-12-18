@@ -60,6 +60,8 @@ fun ColumnScope.CalculatorForm(type: CalculatorType, env: CalculatorEnv): Calcul
     CalculatorType.TRANSFORMATION -> transformationForm(env)
     CalculatorType.CIRCULAR_CURVE -> circularCurveForm(env)
     CalculatorType.TRANSITION_CURVE -> transitionCurveForm(env)
+    CalculatorType.EARTHWORKS -> earthworksForm(env)
+    CalculatorType.CONTOURS -> contoursForm(env)
 }
 
 /** Wybór punktu zapamiętywany jako id (przetrwa obrót ekranu). */

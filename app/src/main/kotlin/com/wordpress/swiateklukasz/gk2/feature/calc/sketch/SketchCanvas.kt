@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -69,6 +70,9 @@ private data class SketchColors(
     val text: Color,
     val halo: Color,
     val fill: Color,
+    val cut: Color,
+    val fillTone: Color,
+    val contour: Color,
 )
 
 @Composable
@@ -84,6 +88,10 @@ private fun sketchColors(): SketchColors {
         text = cs.onSurface,
         halo = cs.surface.copy(alpha = 0.85f),
         fill = cs.primary.copy(alpha = 0.12f),
+        // Wykop — czerwonawy, nasyp — niebieski, warstwice — brąz (jak na mapach).
+        cut = Color(0xFFE53935).copy(alpha = 0.28f),
+        fillTone = Color(0xFF1E88E5).copy(alpha = 0.28f),
+        contour = Color(0xFFA1662F),
     )
 }
 
@@ -142,7 +150,7 @@ fun SketchCanvas(model: SketchModel, modifier: Modifier = Modifier, zoom: Float 
         model.elements.forEach { el ->
             when (el) {
                 is SketchElement.Line -> ctx.line(el, labels)
-                is SketchElement.Polyline -> ctx.polyline(el)
+                is SketchElement.Polyline -> ctx.polyline(el, labels)
                 else -> Unit
             }
         }
@@ -187,6 +195,8 @@ private class DrawCtx(
         SketchLineStyle.THIN -> colors.construction to Stroke(dp(0.8f))
         SketchLineStyle.ARROW -> colors.accent to Stroke(dp(1.8f))
         SketchLineStyle.BOLD -> colors.new to Stroke(dp(3f), cap = StrokeCap.Round)
+        SketchLineStyle.CONTOUR -> colors.contour to Stroke(dp(1f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        SketchLineStyle.CONTOUR_INDEX -> colors.contour to Stroke(dp(2f), cap = StrokeCap.Round, join = StrokeJoin.Round)
     }
 
     fun line(l: SketchElement.Line, labels: MutableList<() -> Unit>) {
@@ -221,7 +231,7 @@ private class DrawCtx(
         scope.drawPath(path, color)
     }
 
-    fun polyline(l: SketchElement.Polyline) {
+    fun polyline(l: SketchElement.Polyline, labels: MutableList<() -> Unit>) {
         if (l.points.size < 2) return
         val path = Path().apply {
             val first = p(l.points.first())
@@ -231,6 +241,10 @@ private class DrawCtx(
         }
         val (color, st) = stroke(l.style)
         scope.drawPath(path, color, style = st)
+        l.label?.let { text ->
+            val at = p(l.points[l.points.size / 2])
+            labels += { label(text, at, smallStyle.copy(color = colors.contour)) }
+        }
     }
 
     fun polygon(g: SketchElement.Polygon, labels: MutableList<() -> Unit>) {
@@ -241,8 +255,20 @@ private class DrawCtx(
             pts.drop(1).forEach { lineTo(it.x, it.y) }
             close()
         }
-        scope.drawPath(path, colors.fill)
-        scope.drawPath(path, colors.new, style = Stroke(dp(2f)))
+        when (g.tone) {
+            SketchTone.DEFAULT -> {
+                scope.drawPath(path, colors.fill)
+                scope.drawPath(path, colors.new, style = Stroke(dp(2f)))
+            }
+            SketchTone.CUT -> {
+                scope.drawPath(path, colors.cut)
+                scope.drawPath(path, colors.construction.copy(alpha = 0.5f), style = Stroke(dp(0.6f)))
+            }
+            SketchTone.FILL -> {
+                scope.drawPath(path, colors.fillTone)
+                scope.drawPath(path, colors.construction.copy(alpha = 0.5f), style = Stroke(dp(0.6f)))
+            }
+        }
         g.label?.let { text ->
             val c = Offset(pts.map { it.x }.average().toFloat(), pts.map { it.y }.average().toFloat())
             labels += { label(text, c, labelStyle.copy(fontSize = 13.sp)) }

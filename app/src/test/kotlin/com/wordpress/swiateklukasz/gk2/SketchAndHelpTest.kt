@@ -2,6 +2,10 @@ package com.wordpress.swiateklukasz.gk2
 
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AngularIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AreaInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ContoursInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.DesignSurface
+import com.wordpress.swiateklukasz.gk2.core.data.calc.EarthworksInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.Point3Snapshot
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.ControlPair
@@ -107,7 +111,15 @@ class SketchAndHelpTest {
             PointSnapshot("1", 467.940, 248.200), PointSnapshot("W", 514.000, 593.340), PointSnapshot("2", 158.540, 588.680),
             radius = 235.400, clothoidLength = 101.050, step = 17.0,
         ),
+        EarthworksInput(terrain, DesignSurface.BALANCED),
+        ContoursInput(terrain, interval = 0.5),
     )
+
+    /** Pagórek na siatce 5×5 co 10 m. */
+    private val terrain: List<Point3Snapshot>
+        get() = (0 until 5).flatMap { i ->
+            (0 until 5).map { j -> Point3Snapshot("T${i * 5 + j + 1}", 5540000.0 + i * 10, 7395000.0 + j * 10, 230 + 2 * kotlin.math.exp(-((i - 2.0) * (i - 2.0) + (j - 2.0) * (j - 2.0)) / 3)) }
+        }
 
     private fun sketch(input: CalculationInput) =
         buildSketch(input, (input.compute() as GeodesyResult.Success).value, AngleUnit.GRAD, 3)

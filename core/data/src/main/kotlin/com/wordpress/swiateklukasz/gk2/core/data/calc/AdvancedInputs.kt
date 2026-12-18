@@ -14,6 +14,16 @@ import com.wordpress.swiateklukasz.gk2.core.geodesy.circularCurve
 import com.wordpress.swiateklukasz.gk2.core.geodesy.helmertTransformation
 import com.wordpress.swiateklukasz.gk2.core.geodesy.polarStakeout
 import com.wordpress.swiateklukasz.gk2.core.geodesy.transitionCurve
+import com.wordpress.swiateklukasz.gk2.core.geodesy.ContourLine
+import com.wordpress.swiateklukasz.gk2.core.geodesy.EarthworkResult
+import com.wordpress.swiateklukasz.gk2.core.geodesy.EarthworkVolumes
+import com.wordpress.swiateklukasz.gk2.core.geodesy.SpatialPoint
+import com.wordpress.swiateklukasz.gk2.core.geodesy.Tin
+import com.wordpress.swiateklukasz.gk2.core.geodesy.balancedLevel
+import com.wordpress.swiateklukasz.gk2.core.geodesy.contours
+import com.wordpress.swiateklukasz.gk2.core.geodesy.earthworkVolumes
+import com.wordpress.swiateklukasz.gk2.core.geodesy.fitPlane
+import com.wordpress.swiateklukasz.gk2.core.geodesy.triangulate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -298,4 +308,141 @@ data class TransitionCurveInput(
 private fun stakeoutRow(target: PointSnapshot, station: PointSnapshot, reference: PointSnapshot): StakeoutRow? {
     val m = polarStakeout(station.coordinates, reference.coordinates, target.coordinates).getOrNull() ?: return null
     return StakeoutRow(target.name, station.name, reference.name, m.angle.radians, m.distance)
+}
+
+// --- Rzeźba terenu: masy ziemne i warstwice ---
+
+/** Punkt z wysokością (do modelu terenu). */
+@Serializable
+data class Point3Snapshot(val name: String, val x: Double, val y: Double, val h: Double) {
+    val spatial get() = SpatialPoint(x, y, h)
+}
+
+/** Powierzchnia projektowa dla mas ziemnych. */
+enum class DesignSurface {
+    /** Poziom o zadanej wysokości. */
+    LEVEL,
+
+    /** Poziom, przy którym wykop = nasyp (wysokość obliczana). */
+    BALANCED,
+
+    /** Płaszczyzna aproksymująca teren metodą najmniejszych kwadratów (też zrównoważona). */
+    PLANE,
+}
+
+/**
+ * Masy ziemne z modelu terenu (TIN z triangulacji Delaunaya) względem powierzchni projektowej.
+ * [maxEdge] — opcjonalne przycięcie wydłużonych trójkątów na obrzeżach.
+ */
+@Serializable
+@SerialName("earthworks")
+data class EarthworksInput(
+    val points: List<Point3Snapshot>,
+    val surface: DesignSurface,
+    val designHeight: Double? = null,
+    val maxEdge: Double? = null,
+) : CalculationInput {
+    override val title get() = "Masy ziemne: ${points.size} pkt, " + when (surface) {
+        DesignSurface.LEVEL -> "poziom ${"%.2f".format(java.util.Locale.ROOT, designHeight ?: 0.0)}"
+        DesignSurface.BALANCED -> "poziom zrównoważony"
+        DesignSurface.PLANE -> "płaszczyzna MNK"
+    }
+
+    override fun compute(): GeodesyResult<CalculationOutput> {
+        val tin = when (val r = triangulate(points.map { it.spatial }, maxEdge)) {
+            is GeodesyResult.Success -> r.value
+            is GeodesyResult.Failure -> return r
+        }
+        var slopes: Pair<Double, Double>? = null
+        val design: (Double, Double) -> Double = when (surface) {
+            DesignSurface.LEVEL -> level(designHeight ?: return GeodesyResult.Failure(GeodesyError.UNKNOWN_POINT))
+            DesignSurface.BALANCED -> level(balancedLevel(tin))
+            DesignSurface.PLANE -> {
+                val fit = when (val r = fitPlane(tin.points)) {
+                    is GeodesyResult.Success -> r.value
+                    is GeodesyResult.Failure -> return r
+                }
+                // Płaszczyzna MNK przesunięta tak, by na modelu TIN masy się bilansowały.
+                val shift = tin.triangles.sumOf { t ->
+                    tin.area(t) * t.vertices.sumOf { i -> tin.points[i].h - fit.heightAt(tin.points[i].x, tin.points[i].y) } / 3
+                } / tin.area
+                slopes = fit.ex to fit.ey
+                val plane: (Double, Double) -> Double = { x, y -> fit.heightAt(x, y) + shift }
+                plane
+            }
+        }
+        val r = earthworkVolumes(tin, design)
+        val hs = points.map { it.h }
+        val values = buildMap {
+            put(CalculationValue.VOLUME_CUT, r.volumes.cut)
+            put(CalculationValue.VOLUME_FILL, r.volumes.fill)
+            put(CalculationValue.VOLUME_BALANCE, r.volumes.balance)
+            put(CalculationValue.AREA, r.area)
+            put(CalculationValue.AREA_CUT, r.cutArea)
+            put(CalculationValue.AREA_FILL, r.fillArea)
+            if (surface != DesignSurface.PLANE) put(CalculationValue.DESIGN_HEIGHT, design(0.0, 0.0))
+            slopes?.let { (ex, ey) -> put(CalculationValue.SLOPE_X, ex); put(CalculationValue.SLOPE_Y, ey) }
+            put(CalculationValue.MIN_HEIGHT, hs.min())
+            put(CalculationValue.MAX_HEIGHT, hs.max())
+            put(CalculationValue.TRIANGLES, tin.triangles.size.toDouble())
+        }
+        return GeodesyResult.Success(
+            CalculationOutput(
+                values = values,
+                residuals = points.zip(r.differences) { p, d -> ResidualRow(p.name, ResidualKind.WORK_HEIGHT, d) },
+            ),
+        )
+    }
+
+    private fun level(h: Double): (Double, Double) -> Double = { _, _ -> h }
+
+    /** Model i powierzchnia projektowa — do szkicu (wykop/nasyp w trójkątach). */
+    fun model(): Pair<Tin, EarthworkResult>? {
+        val tin = (triangulate(points.map { it.spatial }, maxEdge) as? GeodesyResult.Success)?.value ?: return null
+        val out = (compute() as? GeodesyResult.Success)?.value ?: return null
+        val diffs = out.residuals.map { it.value }
+        val means = tin.triangles.map { t -> t.vertices.sumOf { diffs[it] } / 3 }
+        return tin to EarthworkResult(EarthworkVolumes(0.0, 0.0), tin.area, 0.0, 0.0, diffs, means)
+    }
+}
+
+/** Warstwice z modelu terenu co [interval] m. */
+@Serializable
+@SerialName("contours")
+data class ContoursInput(
+    val points: List<Point3Snapshot>,
+    val interval: Double,
+    val maxEdge: Double? = null,
+) : CalculationInput {
+    override val title get() = "Warstwice co ${"%.2f".format(java.util.Locale.ROOT, interval).trimEnd('0').trimEnd('.')} m: ${points.size} pkt"
+
+    fun model(): Pair<Tin, List<ContourLine>>? {
+        val tin = (triangulate(points.map { it.spatial }, maxEdge) as? GeodesyResult.Success)?.value ?: return null
+        val lines = (contours(tin, interval) as? GeodesyResult.Success)?.value ?: return null
+        return tin to lines
+    }
+
+    override fun compute(): GeodesyResult<CalculationOutput> {
+        val tin = when (val r = triangulate(points.map { it.spatial }, maxEdge)) {
+            is GeodesyResult.Success -> r.value
+            is GeodesyResult.Failure -> return r
+        }
+        val lines = when (val r = contours(tin, interval)) {
+            is GeodesyResult.Success -> r.value
+            is GeodesyResult.Failure -> return r
+        }
+        val hs = points.map { it.h }
+        return GeodesyResult.Success(
+            CalculationOutput(
+                values = mapOf(
+                    CalculationValue.CONTOUR_INTERVAL to interval,
+                    CalculationValue.CONTOUR_LINES to lines.map { it.level }.distinct().size.toDouble(),
+                    CalculationValue.MIN_HEIGHT to hs.min(),
+                    CalculationValue.MAX_HEIGHT to hs.max(),
+                    CalculationValue.TRIANGLES to tin.triangles.size.toDouble(),
+                    CalculationValue.AREA to tin.area,
+                ),
+            ),
+        )
+    }
 }

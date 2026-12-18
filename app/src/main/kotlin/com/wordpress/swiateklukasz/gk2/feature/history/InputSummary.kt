@@ -2,6 +2,9 @@ package com.wordpress.swiateklukasz.gk2.feature.history
 
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AngularIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AreaInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ContoursInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.DesignSurface
+import com.wordpress.swiateklukasz.gk2.core.data.calc.EarthworksInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
@@ -80,6 +83,20 @@ fun describeInput(input: CalculationInput, unit: AngleUnit, precision: Int): Lis
         is CircularCurveInput -> listOfNotNull(
             p("Na stycznej", input.start), p("Wierzchołek", input.vertex), p("Na stycznej", input.end),
             "R" to d(input.radius), input.step?.let { "Krok" to d(it) },
+        )
+        is EarthworksInput -> listOfNotNull(
+            "Punkty terenu" to "${input.points.size}: ${input.points.take(12).joinToString { it.name }}${if (input.points.size > 12) " …" else ""}",
+            "Powierzchnia projektowa" to when (input.surface) {
+                DesignSurface.LEVEL -> "poziom H = ${formatFixed(input.designHeight ?: 0.0, precision)} m"
+                DesignSurface.BALANCED -> "poziom zrównoważony (wykop = nasyp)"
+                DesignSurface.PLANE -> "płaszczyzna MNK (zrównoważona)"
+            },
+            input.maxEdge?.let { "Maks. bok trójkąta" to d(it) },
+        )
+        is ContoursInput -> listOfNotNull(
+            "Punkty terenu" to "${input.points.size}: ${input.points.take(12).joinToString { it.name }}${if (input.points.size > 12) " …" else ""}",
+            "Cięcie warstwic" to d(input.interval),
+            input.maxEdge?.let { "Maks. bok trójkąta" to d(it) },
         )
         is TransitionCurveInput -> listOfNotNull(
             p("Na stycznej", input.start), p("Wierzchołek", input.vertex), p("Na stycznej", input.end),

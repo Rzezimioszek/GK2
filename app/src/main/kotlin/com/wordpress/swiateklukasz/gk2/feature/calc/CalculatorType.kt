@@ -5,6 +5,7 @@ enum class CalculatorGroup(val title: String) {
     BASIC("Podstawowe"),
     ADJUSTMENT("Wyrównanie i transformacja"),
     ROUTES("Tyczenie tras"),
+    TERRAIN("Rzeźba terenu i masy ziemne"),
 }
 
 /** Dostępne kalkulatory (kolejność = kolejność na liście). */
@@ -34,4 +35,10 @@ enum class CalculatorType(val title: String, val description: String, val group:
         "Symetryczne krzywe przejściowe: O1, P1, SŁ, P2, O2 i punkty pośrednie",
         CalculatorGroup.ROUTES,
     ),
+    EARTHWORKS(
+        "Masy ziemne",
+        "Wykop i nasyp z modelu terenu (TIN) do poziomu, poziomu zrównoważonego lub płaszczyzny",
+        CalculatorGroup.TERRAIN,
+    ),
+    CONTOURS("Warstwice", "Szkic warstwic z wybranych punktów z wysokością H", CalculatorGroup.TERRAIN),
 }

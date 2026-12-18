@@ -2,6 +2,12 @@ package com.wordpress.swiateklukasz.gk2.feature.calc.sketch
 
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AngularIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.AreaInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ContoursInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.EarthworksInput
+import com.wordpress.swiateklukasz.gk2.core.geodesy.GeodesyResult
+import com.wordpress.swiateklukasz.gk2.core.geodesy.SpatialPoint
+import com.wordpress.swiateklukasz.gk2.core.geodesy.Tin
+import com.wordpress.swiateklukasz.gk2.core.geodesy.contours
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationOutput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationValue
@@ -35,7 +41,10 @@ import kotlin.math.sin
 /** Rodzaj punktu na szkicu: dany (stały), wyznaczony, pomocniczy (spodek domiaru, środek łuku…). */
 enum class SketchPointKind { KNOWN, NEW, AUX }
 
-enum class SketchLineStyle { SOLID, DASHED, THIN, ARROW, BOLD }
+enum class SketchLineStyle { SOLID, DASHED, THIN, ARROW, BOLD, CONTOUR, CONTOUR_INDEX }
+
+/** Wypełnienie wieloboku: zwykłe (pole), wykop, nasyp. */
+enum class SketchTone { DEFAULT, CUT, FILL }
 
 /**
  * Element szkicu we współrzędnych geodezyjnych (X — północ, Y — wschód).
@@ -44,8 +53,9 @@ enum class SketchLineStyle { SOLID, DASHED, THIN, ARROW, BOLD }
 sealed interface SketchElement {
     data class Point(val at: Coordinates, val label: String, val kind: SketchPointKind) : SketchElement
     data class Line(val a: Coordinates, val b: Coordinates, val style: SketchLineStyle, val label: String? = null) : SketchElement
-    data class Polyline(val points: List<Coordinates>, val style: SketchLineStyle, val closed: Boolean = false) : SketchElement
-    data class Polygon(val points: List<Coordinates>, val label: String? = null) : SketchElement
+    /** Łamana; [label] (np. wysokość warstwicy) opisany przy środkowym wierzchołku. */
+    data class Polyline(val points: List<Coordinates>, val style: SketchLineStyle, val closed: Boolean = false, val label: String? = null) : SketchElement
+    data class Polygon(val points: List<Coordinates>, val label: String? = null, val tone: SketchTone = SketchTone.DEFAULT) : SketchElement
 
     /** Łuk kąta w [at] od azymutu [from] w prawo o [sweep] (radiany), z etykietą. */
     data class AngleArc(val at: Coordinates, val from: Double, val sweep: Double, val label: String, val radiusDp: Float = 28f) : SketchElement
@@ -235,6 +245,57 @@ fun buildSketch(input: CalculationInput, output: CalculationOutput, unit: AngleU
             curveSketch(e, input.start, input.vertex, input.end, output, listOf("O1", "P1", "SŁ", "P2", "O2").map { input.prefix + it })
             notes += "Odcinki O1–P1 i P2–O2 — klotoidy, P1–P2 — łuk kołowy."
         }
+        is EarthworksInput -> {
+            val model = input.model()
+            if (model != null) {
+                val (tin, r) = model
+                fun c(i: Int) = Coordinates(tin.points[i].x, tin.points[i].y)
+                // Trójkąty przecięte linią robót zerowych dzielone na część wykopu i nasypu.
+                tin.triangles.forEach { t ->
+                    splitByZero(t.vertices.map(::c), t.vertices.map { r.differences[it] }).forEach { (poly, fill) ->
+                        e += SketchElement.Polygon(poly, tone = if (fill) SketchTone.FILL else SketchTone.CUT)
+                    }
+                }
+                // Linia robót zerowych: kontur d = 0 na modelu różnic.
+                val diffTin = Tin(tin.points.mapIndexed { i, p -> SpatialPoint(p.x, p.y, r.differences[i]) }, tin.triangles)
+                (contours(diffTin, 1e9, 0.0) as? GeodesyResult.Success)?.value?.forEach { line ->
+                    e += SketchElement.Polyline(line.points, SketchLineStyle.DASHED, closed = line.closed)
+                }
+                val dense = input.points.size > 40
+                input.points.forEachIndexed { i, p ->
+                    val d = r.differences[i]
+                    val label = if (dense) "" else "${p.name} ${if (d > 0) "+" else ""}${formatFixed(d, 2)}"
+                    e += SketchElement.Point(c(i), label, if (dense) SketchPointKind.AUX else SketchPointKind.KNOWN)
+                }
+                notes += "Czerwone — wykop, niebieskie — nasyp, linia przerywana — linia robót zerowych." +
+                    if (!dense) " Przy punktach wysokość robocza (projekt − teren)." else ""
+            }
+        }
+        is ContoursInput -> {
+            val model = input.model()
+            if (model != null) {
+                val (tin, lines) = model
+                fun c(i: Int) = Coordinates(tin.points[i].x, tin.points[i].y)
+                tin.triangles.forEach { t -> e += SketchElement.Polyline(t.vertices.map(::c), SketchLineStyle.THIN, closed = true) }
+                val index = input.interval * 5
+                lines.forEach { l ->
+                    val major = kotlin.math.abs(l.level / index - kotlin.math.round(l.level / index)) < 1e-6
+                    e += SketchElement.Polyline(
+                        l.points,
+                        if (major) SketchLineStyle.CONTOUR_INDEX else SketchLineStyle.CONTOUR,
+                        closed = l.closed,
+                        label = if (major || lines.map { it.level }.distinct().size <= 6) formatFixed(l.level, if (input.interval < 1) 2 else 0) else null,
+                    )
+                }
+                val dense = input.points.size > 40
+                input.points.forEachIndexed { i, p ->
+                    e += SketchElement.Point(c(i), if (dense) "" else formatFixed(p.h, 2), SketchPointKind.AUX)
+                }
+                fun m(v: Double) = formatFixed(v, 3).trimEnd('0').trimEnd('.')
+                notes += "Warstwice co ${m(input.interval)} m; grubsze — zasadnicze (co ${m(index)} m)." +
+                    " Cienkie linie — trójkąty modelu terenu."
+            }
+        }
     }
     return SketchModel(e, notes)
 }
@@ -292,6 +353,27 @@ private fun orderAlongCurve(points: List<PointSnapshot>, first: PointSnapshot?, 
         }
     }
     return out
+}
+
+/**
+ * Podział trójkąta (wierzchołki [p], różnice projekt − teren [d]) linią d = 0 na wieloboki nasypu (true) i wykopu (false).
+ */
+internal fun splitByZero(p: List<Coordinates>, d: List<Double>): List<Pair<List<Coordinates>, Boolean>> {
+    if (d.all { it >= 0 }) return listOf(p to true)
+    if (d.all { it <= 0 }) return listOf(p to false)
+    val fill = mutableListOf<Coordinates>()
+    val cut = mutableListOf<Coordinates>()
+    for (i in 0..2) {
+        val j = (i + 1) % 3
+        if (d[i] >= 0) fill += p[i] else cut += p[i]
+        if ((d[i] > 0 && d[j] < 0) || (d[i] < 0 && d[j] > 0)) {
+            val t = d[i] / (d[i] - d[j])
+            val z = Coordinates(p[i].x + t * (p[j].x - p[i].x), p[i].y + t * (p[j].y - p[i].y))
+            fill += z
+            cut += z
+        }
+    }
+    return listOf(fill to true, cut to false).filter { it.first.size >= 3 }
 }
 
 /** Zaokrąglenie współczynnika powiększenia do 1, 2, 5 × 10ⁿ. */

@@ -52,6 +52,19 @@ fun describeValues(values: Map<String, Double>, unit: AngleUnit, precision: Int)
         CalculationValue.EXTERNAL_DISTANCE to "Odległość wierzchołka od łuku Z",
         CalculationValue.ARC_LENGTH to "Długość łuku kołowego",
         CalculationValue.TOTAL_LENGTH to "Długość całej krzywej",
+        CalculationValue.VOLUME_CUT to "Wykop",
+        CalculationValue.VOLUME_FILL to "Nasyp",
+        CalculationValue.VOLUME_BALANCE to "Bilans (nasyp − wykop)",
+        CalculationValue.AREA_CUT to "Pole wykopu",
+        CalculationValue.AREA_FILL to "Pole nasypu",
+        CalculationValue.DESIGN_HEIGHT to "Wysokość projektowana",
+        CalculationValue.SLOPE_X to "Spadek płaszczyzny wzdłuż X",
+        CalculationValue.SLOPE_Y to "Spadek płaszczyzny wzdłuż Y",
+        CalculationValue.CONTOUR_INTERVAL to "Cięcie warstwic",
+        CalculationValue.CONTOUR_LINES to "Liczba warstwic",
+        CalculationValue.MIN_HEIGHT to "Najniższy punkt",
+        CalculationValue.MAX_HEIGHT to "Najwyższy punkt",
+        CalculationValue.TRIANGLES to "Trójkąty modelu terenu",
     )
     return order.mapNotNull { (key, label) ->
         val v = values[key] ?: return@mapNotNull null
@@ -68,7 +81,19 @@ fun describeValues(values: Map<String, Double>, unit: AngleUnit, precision: Int)
             -> "${formatFixed(v, precision)} m"
             CalculationValue.CLOTHOID_PARAMETER -> "${formatFixed(v, 2)} m"
             CalculationValue.ANGULAR_MISCLOSURE -> formatSmallAngle(Angle(v), unit)
-            CalculationValue.AREA -> formatArea(v, precision)
+            CalculationValue.AREA, CalculationValue.AREA_CUT, CalculationValue.AREA_FILL -> formatArea(v, precision)
+            CalculationValue.VOLUME_CUT, CalculationValue.VOLUME_FILL -> "${formatFixed(v, 2)} m³"
+            CalculationValue.VOLUME_BALANCE -> "${if (v > 0) "+" else ""}${formatFixed(v, 2)} m³ " +
+                when {
+                    kotlin.math.abs(v) < 0.005 -> "(zrównoważone)"
+                    v > 0 -> "(brakuje ziemi)"
+                    else -> "(nadmiar ziemi)"
+                }
+            CalculationValue.DESIGN_HEIGHT, CalculationValue.MIN_HEIGHT, CalculationValue.MAX_HEIGHT,
+            CalculationValue.CONTOUR_INTERVAL,
+            -> "${formatFixed(v, precision)} m"
+            CalculationValue.SLOPE_X, CalculationValue.SLOPE_Y -> "${formatFixed(v * 100, 3)} %"
+            CalculationValue.TRIANGLES, CalculationValue.CONTOUR_LINES -> formatFixed(v, 0)
             CalculationValue.MISCLOSURE_X, CalculationValue.MISCLOSURE_Y,
             CalculationValue.LINEAR_MISCLOSURE, CalculationValue.LINE_MISCLOSURE,
             -> "${formatFixed(v, precision)} m"
@@ -82,6 +107,12 @@ fun describeResidual(r: ResidualRow, unit: AngleUnit, precision: Int): String = 
     ResidualKind.ANGLE -> formatSmallAngle(Angle(r.value), unit)
     ResidualKind.LENGTH -> "${formatFixed(r.value * 1000, 1)} mm"
     ResidualKind.COORDINATES -> "V_X ${formatFixed(r.value, precision)}  V_Y ${formatFixed(r.value2 ?: 0.0, precision)}"
+    ResidualKind.WORK_HEIGHT -> (if (r.value > 0) "+" else "") + formatFixed(r.value, precision) + " m " +
+        when {
+            r.value > 0 -> "nasyp"
+            r.value < 0 -> "wykop"
+            else -> ""
+        }
 }
 
 /** Wiersz raportu: etykieta i wartość albo nagłówek grupy (np. stanowisko tyczenia). */
@@ -121,7 +152,8 @@ fun describeOutput(output: CalculationOutput, unit: AngleUnit, precision: Int): 
         )
     }
     if (output.residuals.isNotEmpty()) {
-        sections += ReportSection("Poprawki", output.residuals.map { r -> ReportRow(r.label, describeResidual(r, unit, precision)) })
+        val title = if (output.residuals.all { it.kind == ResidualKind.WORK_HEIGHT }) "Wysokości robocze (projekt − teren)" else "Poprawki"
+        sections += ReportSection(title, output.residuals.map { r -> ReportRow(r.label, describeResidual(r, unit, precision)) })
     }
     if (output.stakeout.isNotEmpty()) {
         sections += ReportSection(

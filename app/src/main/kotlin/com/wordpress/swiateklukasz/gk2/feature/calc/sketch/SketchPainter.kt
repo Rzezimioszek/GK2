@@ -22,6 +22,9 @@ object SketchPainter {
     private const val CONSTRUCTION = 0xFF757575.toInt()
     private const val ACCENT = 0xFF00695C.toInt()
     private const val FILL = 0x22B34700
+    private const val CUT = 0x47E53935
+    private const val FILL_TONE = 0x471E88E5
+    private const val CONTOUR = 0xFFA1662F.toInt()
 
     fun draw(canvas: Canvas, model: SketchModel, area: RectF) {
         val b = model.bounds() ?: return
@@ -51,6 +54,8 @@ object SketchPainter {
                 SketchLineStyle.THIN -> { stroke.color = CONSTRUCTION; stroke.strokeWidth = 0.4f }
                 SketchLineStyle.ARROW -> { stroke.color = ACCENT; stroke.strokeWidth = 0.9f }
                 SketchLineStyle.BOLD -> { stroke.color = NEW; stroke.strokeWidth = 1.6f }
+                SketchLineStyle.CONTOUR -> { stroke.color = CONTOUR; stroke.strokeWidth = 0.5f }
+                SketchLineStyle.CONTOUR_INDEX -> { stroke.color = CONTOUR; stroke.strokeWidth = 1.1f }
             }
         }
 
@@ -75,10 +80,19 @@ object SketchPainter {
             val path = Path()
             g.points.map(::px).forEachIndexed { i, p -> if (i == 0) path.moveTo(p[0], p[1]) else path.lineTo(p[0], p[1]) }
             path.close()
-            fill.color = FILL
+            fill.color = when (g.tone) {
+                SketchTone.DEFAULT -> FILL
+                SketchTone.CUT -> CUT
+                SketchTone.FILL -> FILL_TONE
+            }
             canvas.drawPath(path, fill)
-            setLine(SketchLineStyle.BOLD)
-            canvas.drawPath(path, stroke)
+            if (g.tone == SketchTone.DEFAULT) {
+                setLine(SketchLineStyle.BOLD)
+                canvas.drawPath(path, stroke)
+            } else {
+                setLine(SketchLineStyle.THIN)
+                canvas.drawPath(path, stroke)
+            }
             g.label?.let { l ->
                 val pts = g.points.map(::px)
                 labels += Triple(l, floatArrayOf(pts.map { it[0] }.average().toFloat(), pts.map { it[1] }.average().toFloat()), KNOWN)
@@ -106,6 +120,7 @@ object SketchPainter {
                     if (el.closed) path.close()
                     setLine(el.style)
                     canvas.drawPath(path, stroke)
+                    el.label?.let { l -> labels += Triple(l, px(el.points[el.points.size / 2]), CONTOUR) }
                 }
                 else -> Unit
             }

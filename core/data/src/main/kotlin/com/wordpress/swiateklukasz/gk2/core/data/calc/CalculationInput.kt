@@ -68,7 +68,12 @@ data class PointAccuracyRow(
 )
 
 /** Rodzaj wartości poprawki — decyduje o formatowaniu. */
-enum class ResidualKind { ANGLE, LENGTH, COORDINATES }
+enum class ResidualKind {
+    ANGLE, LENGTH, COORDINATES,
+
+    /** Wysokość robocza: projekt − teren [m] (dodatnia — nasyp, ujemna — wykop). */
+    WORK_HEIGHT,
+}
 
 /**
  * Poprawka: dla [ResidualKind.COORDINATES] — [value] = V_X, [value2] = V_Y [m];
@@ -121,6 +126,21 @@ object CalculationValue {
     const val CLOTHOID_SHIFT = "clothoidShift"
     const val ARC_ANGLE = "arcAngle"
     const val TOTAL_LENGTH = "totalLength"
+
+    // Rzeźba terenu i masy ziemne
+    const val VOLUME_FILL = "volumeFill"
+    const val VOLUME_CUT = "volumeCut"
+    const val VOLUME_BALANCE = "volumeBalance"
+    const val AREA_FILL = "areaFill"
+    const val AREA_CUT = "areaCut"
+    const val DESIGN_HEIGHT = "designHeight"
+    const val SLOPE_X = "slopeX"
+    const val SLOPE_Y = "slopeY"
+    const val MIN_HEIGHT = "minHeight"
+    const val MAX_HEIGHT = "maxHeight"
+    const val TRIANGLES = "triangles"
+    const val CONTOUR_INTERVAL = "contourInterval"
+    const val CONTOUR_LINES = "contourLines"
 }
 
 /**
