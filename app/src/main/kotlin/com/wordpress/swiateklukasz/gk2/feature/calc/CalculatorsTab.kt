@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 
 /** Lista kalkulatorów (siatka, na szerokim ekranie kilka kolumn). */
 @Composable
-fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValues) {
+fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValues, onOpenScientific: () -> Unit = {}) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 300.dp),
         contentPadding = PaddingValues(
@@ -31,6 +31,26 @@ fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValu
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                "Narzędzia",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        item {
+            ElevatedCard(onClick = onOpenScientific, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Kalkulator naukowy", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Ręczne obliczenia krok po kroku w stylu Casio: kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         CalculatorGroup.entries.forEach { group ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(

@@ -24,13 +24,19 @@ import com.wordpress.swiateklukasz.gk2.feature.calc.CalculatorType
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorHelpSheet(type: CalculatorType, onDismiss: () -> Unit) {
-    val help = type.help()
+    HelpSheet("Objaśnienie: ${type.title}", type.help(), onDismiss)
+}
+
+/** Arkusz objaśnienia z dowolną treścią (np. kalkulator naukowy). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HelpSheet(title: String, help: CalculatorHelp, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Objaśnienie: ${type.title}", style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge)
             Text(help.summary, style = MaterialTheme.typography.bodyLarge)
             help.sections.forEach { section ->
                 HorizontalDivider()

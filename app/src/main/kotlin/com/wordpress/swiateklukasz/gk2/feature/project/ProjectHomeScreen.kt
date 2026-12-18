@@ -106,6 +106,7 @@ fun ProjectHomeScreen(
     initialName: String,
     onBack: () -> Unit,
     onOpenCalculator: (CalculatorType) -> Unit,
+    onOpenScientific: () -> Unit = {},
 ) {
     val viewModel = hiltViewModel<ProjectViewModel, ProjectViewModel.Factory>(
         key = "project-$projectId",
@@ -267,7 +268,7 @@ fun ProjectHomeScreen(
                                 onOpen = { editingPointId = it.id },
                                 contentPadding = inner,
                             )
-                            ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner)
+                            ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner, onOpenScientific)
                             ProjectTab.Map -> Box(Modifier.padding(inner)) {
                                 MapTab(
                                     projectId, allPoints.orEmpty(), project?.coordinateSystem, precision,

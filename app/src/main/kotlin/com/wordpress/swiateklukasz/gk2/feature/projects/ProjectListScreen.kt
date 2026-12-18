@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpress.swiateklukasz.gk2.core.data.model.Project
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.CalculatorIcon
 import com.wordpress.swiateklukasz.gk2.core.designsystem.theme.GK2Theme
 import com.wordpress.swiateklukasz.gk2.ui.displayName
 import com.wordpress.swiateklukasz.gk2.ui.formatDate
@@ -50,6 +51,7 @@ import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
 @Composable
 fun ProjectListScreen(
     onOpenProject: (Project) -> Unit,
+    onOpenScientific: () -> Unit = {},
     viewModel: ProjectListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +63,7 @@ fun ProjectListScreen(
         onDeleteProject = { viewModel.deleteProject(it.id) },
         onOpenDemo = { viewModel.openDemo(onOpenProject) },
         preparingDemo = preparingDemo,
+        onOpenScientific = onOpenScientific,
     )
 }
 
@@ -73,6 +76,7 @@ internal fun ProjectListContent(
     onDeleteProject: (Project) -> Unit,
     onOpenDemo: () -> Unit = {},
     preparingDemo: Boolean = false,
+    onOpenScientific: () -> Unit = {},
 ) {
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var projectToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -84,6 +88,9 @@ internal fun ProjectListContent(
             LargeTopAppBar(
                 title = { Text("Projekty") },
                 actions = {
+                    IconButton(onClick = onOpenScientific) {
+                        Icon(CalculatorIcon, contentDescription = "Kalkulator naukowy")
+                    }
                     TextButton(onClick = onOpenDemo, enabled = !preparingDemo) {
                         Text(if (preparingDemo) "Przygotowuję…" else "Projekt przykładowy")
                     }

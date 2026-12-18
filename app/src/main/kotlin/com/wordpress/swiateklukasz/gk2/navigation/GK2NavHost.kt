@@ -9,6 +9,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.wordpress.swiateklukasz.gk2.feature.calc.CalculatorScreen
 import com.wordpress.swiateklukasz.gk2.feature.project.ProjectHomeScreen
 import com.wordpress.swiateklukasz.gk2.feature.projects.ProjectListScreen
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.SciCalcScreen
 
 @Composable
 fun GK2NavHost() {
@@ -28,6 +29,7 @@ fun GK2NavHost() {
                     onOpenProject = { project ->
                         backStack.add(ProjectRoute(project.id, project.name))
                     },
+                    onOpenScientific = { backStack.add(ScientificCalculatorRoute()) },
                 )
             }
             entry<ProjectRoute> { route ->
@@ -36,7 +38,11 @@ fun GK2NavHost() {
                     initialName = route.projectName,
                     onBack = { backStack.removeLastOrNull() },
                     onOpenCalculator = { type -> backStack.add(CalculatorRoute(route.projectId, type)) },
+                    onOpenScientific = { backStack.add(ScientificCalculatorRoute(route.projectId)) },
                 )
+            }
+            entry<ScientificCalculatorRoute> { route ->
+                SciCalcScreen(projectId = route.projectId, onBack = { backStack.removeLastOrNull() })
             }
             entry<CalculatorRoute> { route ->
                 CalculatorScreen(
