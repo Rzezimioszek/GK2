@@ -11,6 +11,8 @@ import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.CalcKey
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.DisplayFormat
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.NumberDisplay
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.Rational
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.ResultView
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.SciCalcMemory
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.SciCalcState
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.TapeEntry
@@ -94,6 +96,20 @@ class SciCalcViewModel @AssistedInject constructor(
 
     fun press(key: CalcKey) = change { it.press(key) }
     fun insertValue(v: Double) = change { it.insertAll(NumberDisplay.tokens(v)) }
+    fun insertToken(token: String) = change { it.copy(drgRequested = false).insert(token) }
+    fun dismissDrg() = change { it.copy(drgRequested = false) }
+    fun setFractionResults(on: Boolean) = change { it.withFractionResults(on) }
+
+    /** Wynik z taśmy w miejscu kursora — jako ułamek, gdy tak był wyświetlany. */
+    fun insertResult(entry: TapeEntry) = change {
+        val q = Rational.decode(entry.exact)
+        if (q != null && (entry.view == ResultView.FRAC || entry.view == ResultView.MIXED) && !q.isInteger) {
+            it.insertAll(NumberDisplay.fractionTokens(q))
+        } else {
+            it.insertAll(NumberDisplay.tokens(entry.first))
+        }
+    }
+
     fun insertVariable(name: String) = change { it.copy(variablesRequested = false).insert(name) }
     fun load(entry: TapeEntry) = change { it.load(entry) }
     fun dismissVariables() = change { it.copy(variablesRequested = false) }

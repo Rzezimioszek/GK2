@@ -66,12 +66,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.background
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.ResultView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -136,8 +136,14 @@ private fun SciCalcContent(state: SciCalcState, project: SciCalcProject?, vm: Sc
                             }
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("Format wyniku: ${state.memory.format.label}") }, onClick = { formatOpen = true; menuOpen = false })
+                            DropdownMenuItem(
+                                text = { Text("Wyniki jako ułamki (MathIO)") },
+                                leadingIcon = { if (state.memory.fractionResults) Icon(Icons.Default.Check, null) else Spacer(Modifier.width(24.dp)) },
+                                onClick = { vm.setFractionResults(!state.memory.fractionResults); menuOpen = false },
+                            )
+                            HorizontalDivider()
                             DropdownMenuItem(text = { Text("Wyczyść taśmę obliczeń") }, onClick = { vm.clearTape(); menuOpen = false })
-                            DropdownMenuItem(text = { Text("Wyczyść pamięć (CLR)") }, onClick = { vm.press(CalcKey.SHIFT); vm.press(CalcKey.AC); menuOpen = false })
+                            DropdownMenuItem(text = { Text("Wyczyść pamięć (CLR)") }, onClick = { vm.press(CalcKey.SHIFT); vm.press(CalcKey.D9); menuOpen = false })
                         }
                     }
                 },
@@ -155,7 +161,7 @@ private fun SciCalcContent(state: SciCalcState, project: SciCalcProject?, vm: Sc
                     Keypad(state, press, Modifier.weight(1.1f).fillMaxHeight())
                 }
             } else {
-                val keypadHeight = (maxHeight * 0.6f).coerceIn(340.dp, 560.dp)
+                val keypadHeight = (maxHeight * 0.64f).coerceIn(380.dp, 620.dp)
                 Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                     Display(state, vm, Modifier.weight(1f).fillMaxWidth())
                     Keypad(state, press, Modifier.fillMaxWidth().height(keypadHeight).padding(top = 6.dp, bottom = 4.dp))
@@ -174,6 +180,24 @@ private fun SciCalcContent(state: SciCalcState, project: SciCalcProject?, vm: Sc
             text = { Text("Zmienne A–F, X, Y, M, Ans i taśma obliczeń zostaną wyzerowane. Tryb kątów i format zostają.") },
             confirmButton = { TextButton(onClick = vm::clearAll) { Text("Wyczyść") } },
             dismissButton = { TextButton(onClick = vm::dismissClearAll) { Text("Anuluj") } },
+        )
+    }
+    if (state.drgRequested) {
+        AlertDialog(
+            onDismissRequest = vm::dismissDrg,
+            title = { Text("DRG► — jednostka wpisanego kąta") },
+            text = {
+                Column {
+                    Text("Wartość zostanie przeliczona na bieżący tryb (${angleShort(state.memory.angle)}).", style = MaterialTheme.typography.bodyMedium)
+                    listOf("°  stopnie" to "°", "ʳ  radiany" to "ʳ", "ᵍ  grady" to "ᵍ").forEach { (label, token) ->
+                        TextButton(onClick = { vm.insertToken(token) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(label, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = vm::dismissDrg) { Text("Anuluj") } },
         )
     }
     if (pickPoint && project != null) {
@@ -223,20 +247,20 @@ private fun angleShort(u: AngleUnit) = when (u) {
 @Composable
 private fun Display(state: SciCalcState, vm: SciCalcViewModel, modifier: Modifier) {
     Column(modifier) {
-        Tape(state, onLoad = vm::load, onInsert = vm::insertValue, modifier = Modifier.weight(1f).fillMaxWidth())
+        Tape(state, onLoad = vm::load, onInsert = vm::insertResult, modifier = Modifier.weight(1f).fillMaxWidth())
         Lcd(state, onCycleAngle = vm::cycleAngle)
     }
 }
 
 @Composable
-private fun Tape(state: SciCalcState, onLoad: (TapeEntry) -> Unit, onInsert: (Double) -> Unit, modifier: Modifier) {
+private fun Tape(state: SciCalcState, onLoad: (TapeEntry) -> Unit, onInsert: (TapeEntry) -> Unit, modifier: Modifier) {
     val tape = state.memory.tape
     val listState = rememberLazyListState()
     LaunchedEffect(tape.size) { if (tape.isNotEmpty()) listState.animateScrollToItem(0) }
     if (tape.isEmpty()) {
         Box(modifier.padding(16.dp), contentAlignment = Alignment.BottomCenter) {
             Text(
-                "Tu pojawią się kolejne kroki obliczeń. Dotknij wyrażenia, żeby je poprawić, albo wyniku, żeby go wstawić.",
+                "Tu pojawią się kolejne kroki obliczeń. Dotknij wyrażenia, żeby je poprawić, albo wyniku, żeby go wstawić. ▲▼ przegląda je jak REPLAY.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -246,33 +270,28 @@ private fun Tape(state: SciCalcState, onLoad: (TapeEntry) -> Unit, onInsert: (Do
     }
     LazyColumn(modifier, state = listState, reverseLayout = true, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 4.dp)) {
         val reversed = tape.asReversed()
-        itemsIndexed(reversed, key = { i, _ -> tape.size - i }) { _, entry ->
-            TapeRow(entry, state.memory.format, onLoad = { onLoad(entry) }, onInsert = { onInsert(entry.first) })
+        itemsIndexed(reversed, key = { i, _ -> tape.size - i }) { i, entry ->
+            TapeRow(entry, state.memory.format, highlighted = state.replay == i, onLoad = { onLoad(entry) }, onInsert = { onInsert(entry) })
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
     }
 }
 
 @Composable
-private fun TapeRow(entry: TapeEntry, format: DisplayFormat, onLoad: () -> Unit, onInsert: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            entry.tokens.joinToString("") + (entry.note?.let { "  $it" } ?: ""),
-            style = CoordinateTextStyle.copy(fontSize = 14.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).clickable(onClick = onLoad).padding(horizontal = 8.dp, vertical = 8.dp),
-        )
-        val v = entry.value
-        val text = when (v) {
-            is CalcValue.Num -> NumberDisplay.format(v.v, format)
-            is CalcValue.Pair -> "${v.firstName}=${NumberDisplay.format(v.first, format)}  ${v.secondName}=${NumberDisplay.format(v.second, format)}"
+private fun TapeRow(entry: TapeEntry, format: DisplayFormat, highlighted: Boolean, onLoad: () -> Unit, onInsert: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(if (highlighted) cs.secondaryContainer.copy(alpha = 0.5f) else Color.Transparent).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f).clickable(onClick = onLoad).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            MathText(entry.tokens, cursor = null, style = CoordinateTextStyle.copy(fontSize = 14.sp, lineHeight = 18.sp), color = cs.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+            entry.note?.let { Text("  $it", style = CoordinateTextStyle.copy(fontSize = 14.sp), color = cs.tertiary) }
         }
-        Text(
-            "= $text",
-            style = CoordinateTextStyle.copy(fontSize = 16.sp),
-            textAlign = TextAlign.End,
-            modifier = Modifier.clickable(onClick = onInsert).padding(horizontal = 8.dp, vertical = 8.dp),
-        )
+        Row(Modifier.clickable(onClick = onInsert).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("= ", style = CoordinateTextStyle.copy(fontSize = 16.sp))
+            ValueView(entry.value, entry.view, format, CoordinateTextStyle.copy(fontSize = 16.sp, lineHeight = 20.sp), cs.onSurface, pairInline = true)
+        }
     }
 }
 
@@ -332,20 +351,15 @@ private fun ExpressionLine(state: SciCalcState) {
         animationSpec = infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart),
         label = "kursor",
     )
-    val showCursor = !state.evaluated
-    val text = buildAnnotatedString {
-        state.tokens.forEachIndexed { i, t ->
-            if (showCursor && i == state.cursor) withStyle(SpanStyle(color = cs.primary.copy(alpha = if (blink < 0.55f) 1f else 0f), fontWeight = FontWeight.Light)) { append("│") }
-            append(t)
-        }
-        if (showCursor && state.cursor >= state.tokens.size) withStyle(SpanStyle(color = cs.primary.copy(alpha = if (blink < 0.55f) 1f else 0f), fontWeight = FontWeight.Light)) { append("│") }
+    Box(Modifier.fillMaxWidth().heightIn(min = 30.dp).semantics { contentDescription = "Wyrażenie: ${state.tokens.joinToString("")}" }) {
+        MathText(
+            tokens = state.tokens,
+            cursor = if (state.evaluated) null else state.cursor,
+            style = CoordinateTextStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+            color = cs.onSurface,
+            cursorColor = cs.primary.copy(alpha = if (blink < 0.55f) 1f else 0f),
+        )
     }
-    Text(
-        text,
-        style = CoordinateTextStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
-        color = cs.onSurface,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp).semantics { contentDescription = "Wyrażenie: ${state.tokens.joinToString("")}" },
-    )
 }
 
 @Composable
@@ -357,24 +371,59 @@ private fun ResultLine(state: SciCalcState) {
             Text(state.error, style = MaterialTheme.typography.titleMedium, color = cs.error, textAlign = TextAlign.End)
             Text("Popraw: ◀ ▶ DEL · zacznij od nowa: AC", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
-        state.result != null -> {
-            val r = state.result
-            when (r) {
-                is CalcValue.Num -> {
-                    val text = if (state.showDms) NumberDisplay.dms(r.v) else NumberDisplay.format(r.v, fmt)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        state.resultNote?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = cs.tertiary, modifier = Modifier.padding(bottom = 6.dp)) }
-                        BigNumber(text, Modifier.weight(1f), dim = !state.evaluated)
-                    }
-                }
-                is CalcValue.Pair -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                    BigNumber("${r.firstName}=${NumberDisplay.format(r.first, fmt)}", Modifier.fillMaxWidth(), dim = !state.evaluated, size = 26)
-                    BigNumber("${r.secondName}=${NumberDisplay.format(r.second, fmt)}", Modifier.fillMaxWidth(), dim = !state.evaluated, size = 26)
-                }
-            }
+        state.result != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            state.resultNote?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = cs.tertiary, modifier = Modifier.padding(bottom = 6.dp)) }
+            Spacer(Modifier.weight(1f))
+            ValueView(
+                state.result, state.view, fmt,
+                CoordinateTextStyle.copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold),
+                cs.onSurface.copy(alpha = if (state.evaluated) 1f else 0.45f),
+            )
         }
         else -> BigNumber("0", Modifier.fillMaxWidth(), dim = true)
     }
+}
+
+/** Wynik w wybranej postaci: dziesiętnie, ułamek, ułamek mieszany, DMS, ENG; para Pol/Rec. */
+@Composable
+private fun ValueView(value: CalcValue, view: ResultView, fmt: DisplayFormat, style: TextStyle, color: Color, pairInline: Boolean = false) {
+    when (value) {
+        is CalcValue.Num -> {
+            val q = value.exact
+            when {
+                (view == ResultView.FRAC || view == ResultView.MIXED) && q != null ->
+                    FractionResult(NumberDisplay.fraction(q, view == ResultView.MIXED), style, color)
+                else -> {
+                    val text = when (view) {
+                        ResultView.DMS -> NumberDisplay.dms(value.v)
+                        ResultView.ENG -> NumberDisplay.eng(value.v)
+                        else -> NumberDisplay.format(value.v, fmt)
+                    }
+                    AutoSizeText(text, style, color)
+                }
+            }
+        }
+        is CalcValue.Pair -> {
+            val a = "${value.firstName}=${NumberDisplay.format(value.first, fmt)}"
+            val b = "${value.secondName}=${NumberDisplay.format(value.second, fmt)}"
+            if (pairInline) Text("$a  $b", style = style, color = color)
+            else Column(horizontalAlignment = Alignment.End) {
+                AutoSizeText(a, style.copy(fontSize = style.fontSize * 0.8f), color)
+                AutoSizeText(b, style.copy(fontSize = style.fontSize * 0.8f), color)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoSizeText(text: String, style: TextStyle, color: Color) {
+    // Długie liczby zmniejszają czcionkę, żeby zmieścić się w jednej linii.
+    val scale = when {
+        text.length > 22 -> 0.6f
+        text.length > 16 -> 0.75f
+        else -> 1f
+    }
+    Text(text, style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale), color = color, maxLines = 1, textAlign = TextAlign.End)
 }
 
 @Composable
@@ -402,7 +451,7 @@ private fun BigNumber(text: String, modifier: Modifier, dim: Boolean, size: Int 
 private fun Keypad(state: SciCalcState, onKey: (CalcKey) -> Unit, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         CalcKey.FUNCTION_ROWS.forEach { row ->
-            KeyRow(row, state, onKey, big = false, Modifier.weight(0.82f))
+            KeyRow(row, state, onKey, big = false, Modifier.weight(0.74f))
         }
         Spacer(Modifier.height(4.dp))
         CalcKey.MAIN_ROWS.forEach { row ->

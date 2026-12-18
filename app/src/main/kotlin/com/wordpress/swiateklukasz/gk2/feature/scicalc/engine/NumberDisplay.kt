@@ -63,6 +63,41 @@ object NumberDisplay {
         }
     }.joinToString("")
 
+    /** Zapis inżynierski (ENG): wykładnik podzielny przez 3, mantysa 1…999. */
+    fun eng(v: Double): String {
+        if (v == 0.0) return "0"
+        val a = abs(v)
+        var e = floor(kotlin.math.log10(a)).toInt()
+        e -= Math.floorMod(e, 3)
+        var m = BigDecimal(v).scaleByPowerOfTen(-e).round(MathContext(10, RoundingMode.HALF_UP))
+        if (m.abs() >= BigDecimal(1000)) { m = m.scaleByPowerOfTen(-3); e += 3 }
+        val text = plain(m)
+        return if (e == 0) text else "$text×10${superscript(e)}"
+    }
+
+    /** Ułamek do wyświetlenia: znak, licznik, mianownik (niewłaściwy). */
+    data class FractionParts(val negative: Boolean, val whole: String?, val numerator: String, val denominator: String)
+
+    fun fraction(q: Rational, mixed: Boolean): FractionParts {
+        val neg = q.signum < 0
+        val n = q.n.abs()
+        if (!mixed || n < q.d) return FractionParts(neg, null, n.toString(), q.d.toString())
+        val (w, r) = n.divideAndRemainder(q.d)
+        return FractionParts(neg, w.toString(), r.toString(), q.d.toString())
+    }
+
+    /** Ułamek w zapisie liniowym (taśma, opisy): −1⌟2⌟3 jak w Casio. */
+    fun fractionLinear(q: Rational, mixed: Boolean): String {
+        val p = fraction(q, mixed)
+        return (if (p.negative) "−" else "") + listOfNotNull(p.whole, p.numerator, p.denominator).joinToString("⌟")
+    }
+
+    /** Ułamek jako tokeny szablonu (wstawianie wyniku z taśmy w postaci ułamka). */
+    fun fractionTokens(q: Rational): List<String> {
+        val body = listOf(Tok.FRAC) + q.n.abs().toString().map { it.toString() } + Tok.SEP + q.d.toString().map { it.toString() } + Tok.CLOSE
+        return if (q.signum < 0) listOf(Tok.LPAREN, Tok.MINUS) + body + Tok.RPAREN else body
+    }
+
     /** Stopnie (lub godziny) dziesiętne jako d°m′s″ — klawisz ►DMS. */
     fun dms(v: Double): String {
         val sign = if (v < 0) "−" else ""

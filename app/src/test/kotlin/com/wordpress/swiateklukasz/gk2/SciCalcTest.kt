@@ -9,6 +9,7 @@ import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.CalcValue
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.DisplayFormat
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.ExpressionEvaluator
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.NumberDisplay
+import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.ResultView
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.SciCalcMemory
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.engine.SciCalcState
 import org.junit.Assert.assertEquals
@@ -141,9 +142,61 @@ class SciCalcTest {
         s = s.press(AC).press(D3).press(MPLUS).press(D1).press(SHIFT).press(MPLUS)
         assertEquals(2.0, s.memory.variables["M"]!!, 0.0)
         // Pol zapisuje X i Y.
-        val p = run(AngleUnit.GRAD, POL, D3, COMMA, D4, EQUALS)
+        val p = run(AngleUnit.GRAD, SHIFT, PLUS, D3, SHIFT, RPAREN, D4, EQUALS)
         assertEquals(5.0, p.memory.variables["X"]!!, 1e-12)
         assertEquals(5.0, p.memory.ans, 1e-12)
+    }
+
+    @Test fun fractionsExact() {
+        // 1/3 + 1/6 = 1/2 — szablon ułamka: liczba przed □/□ staje się licznikiem.
+        var s = run(AngleUnit.DEG, D1, FRAC, D3, RIGHT, PLUS, D1, FRAC, D6, EQUALS)
+        assertEquals(listOf("⟦", "1", "‖", "3", "⟧", "+", "⟦", "1", "‖", "6", "⟧"), s.tokens)
+        val r = s.result as CalcValue.Num
+        assertEquals("1/2", r.exact!!.encode())
+        assertEquals(ResultView.FRAC, s.view)
+        // S⇔D → dziesiętnie, ponownie → ułamek; a b/c dla 7/2 → 3 1/2.
+        s = s.press(SD)
+        assertEquals(ResultView.DEC, s.view)
+        val m = run(AngleUnit.DEG, D7, FRAC, D2, EQUALS).press(SHIFT).press(SD)
+        assertEquals(ResultView.MIXED, m.view)
+        assertEquals(NumberDisplay.FractionParts(false, "3", "1", "2"), NumberDisplay.fraction((m.result as CalcValue.Num).exact!!, true))
+        // Ułamek mieszany na wejściu: 2 1/4 × 4 = 9.
+        val mixed = run(AngleUnit.DEG, D2, SHIFT, FRAC, D1, DOWN, D4, RIGHT, TIMES, D4, EQUALS)
+        assertEquals(9.0, num(mixed), 0.0)
+        // Dziesiętne też dokładnie: 5540837.72 − 5540830.5 = 361/50 = 7.22.
+        val d = ExpressionEvaluator.evaluate(t("5540837.72−5540830.5"), CalcContext(AngleUnit.DEG, emptyMap(), 0.0)) as CalcValue.Num
+        assertEquals("361/50", d.exact!!.encode())
+        assertEquals(7.22, d.v, 0.0)
+        // Bez szablonu ułamka wynik domyślnie dziesiętny, chyba że włączone MathIO.
+        assertEquals(ResultView.DEC, run(AngleUnit.DEG, D1, DIVIDE, D3, EQUALS).view)
+        val mathIo = listOf(D1, DIVIDE, D3, EQUALS).fold(SciCalcState(SciCalcMemory(fractionResults = true))) { st, k -> st.press(k) }
+        assertEquals(ResultView.FRAC, mathIo.view)
+        // ▲ z mianownika do licznika, DEL na początku licznika rozbija szablon.
+        val e = run(AngleUnit.DEG, FRAC, D1, DOWN, D2, UP)
+        assertEquals(2, e.cursor)
+        val dissolved = run(AngleUnit.DEG, D1, D2, FRAC, D3).press(UP).press(LEFT).press(LEFT).press(DEL)
+        assertEquals(listOf("(", "1", "2", ")", "÷", "3"), dissolved.tokens)
+        // Ans po „=” jako licznik.
+        val ans = run(AngleUnit.DEG, D3, EQUALS, FRAC, D4, EQUALS)
+        assertEquals("3/4", (ans.result as CalcValue.Num).exact!!.encode())
+    }
+
+    @Test fun replayAndExtras() {
+        var s = run(AngleUnit.DEG, D1, PLUS, D1, EQUALS, D2, TIMES, D3, EQUALS)
+        s = s.press(UP)
+        assertEquals(listOf("2", "×", "3"), s.tokens)
+        s = s.press(UP)
+        assertEquals(listOf("1", "+", "1"), s.tokens)
+        s = s.press(DOWN)
+        assertEquals(listOf("2", "×", "3"), s.tokens)
+        // % i nCr pod SHIFT.
+        assertEquals(25.0, num(run(AngleUnit.DEG, D5, D0, SHIFT, LPAREN, TIMES, D5, D0, EQUALS)), 1e-12)
+        assertEquals(10.0, num(run(AngleUnit.DEG, D5, SHIFT, DIVIDE, D2, EQUALS)), 0.0)
+        // logₐ(2,8) = 3.
+        assertEquals(3.0, num(run(AngleUnit.DEG, LOGAB, D2, SHIFT, RPAREN, D8, EQUALS)), 1e-12)
+        // ENG
+        assertEquals("12.3×10³", NumberDisplay.eng(12300.0))
+        assertEquals("1.5×10⁻⁶", NumberDisplay.eng(1.5e-6))
     }
 
     @Test fun numberFormatting() {
