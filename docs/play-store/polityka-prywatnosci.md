@@ -1,6 +1,6 @@
 # Polityka prywatności — GK² Geodezyjny Kalkulator
 
-Obowiązuje od: 15 grudnia 2026 r.
+Obowiązuje od: 20 grudnia 2026 r.
 
 Aplikację GK² Geodezyjny Kalkulator (dalej „aplikacja”) udostępnia Łukasz Świątek
 (dalej „wydawca”). Kontakt: lukasz.swiatek1996@gmail.com.
@@ -13,8 +13,11 @@ sam je wyeksportuje lub udostępni (np. plik CSV albo PDF) albo gdy włączona j
 zapasowa Androida (Google) — na zasadach ustawionych przez użytkownika w systemie.
 
 **Lokalizacja telefonu** — aplikacja prosi o zgodę na dostęp do lokalizacji dopiero po dotknięciu
-przycisku lokalizacji na mapie. Pozycja służy wyłącznie do pokazania jej na mapie i do wpisania
-współrzędnych nowego punktu. Nie jest zapisywana w tle ani wysyłana do wydawcy ani innych podmiotów.
+przycisku lokalizacji na mapie albo po otwarciu narzędzia „Pomiar GNSS”. Pozycja służy wyłącznie do
+pokazania jej na mapie, do pomiaru punktów (zapisywanych w projekcie na telefonie) i do wpisania
+współrzędnych nowego punktu; narzędzie pomiaru odczytuje też z odbiornika telefonu informacje
+o widocznych satelitach. Lokalizacja jest używana tylko przy otwartej aplikacji — nie jest
+zapisywana w tle ani wysyłana do wydawcy ani innych podmiotów.
 
 ## Usługi zewnętrzne
 

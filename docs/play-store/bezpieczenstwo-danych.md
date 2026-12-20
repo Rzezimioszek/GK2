@@ -1,6 +1,6 @@
 # Odpowiedzi do formularzy w Konsoli Play
 
-Stan dla wersji 2.0.0. Przy zmianie funkcji (np. dodaniu analityki) odpowiedzi trzeba zaktualizować.
+Stan dla wersji 2.1.0 (bez zmian względem 2.0.0 — pomiar GNSS przetwarza pozycję tylko na urządzeniu). Przy zmianie funkcji (np. dodaniu analityki) odpowiedzi trzeba zaktualizować.
 
 ## Bezpieczeństwo danych (Data safety)
 
@@ -19,7 +19,8 @@ traktujesz jako lokalizację, zaznacz: *Lokalizacja → przybliżona*, *zbierana
 
 ## Uprawnienia
 
-- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — pozycja na mapie i punkt z GPS; zgoda pytana dopiero
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — pozycja na mapie, punkt z GPS i narzędzie Pomiar GNSS
+  (pozycja, satelity, NMEA — wszystko lokalnie); zgoda pytana dopiero
   przy użyciu, tylko na pierwszym planie (brak lokalizacji w tle — deklaracja nie jest potrzebna).
 - `INTERNET`, `ACCESS_NETWORK_STATE` — podkłady mapy i ULDK; `ACCESS_WIFI_STATE` — dodaje biblioteka MapLibre (stan sieci dla pobierania kafli). Żadne z nich nie wymaga zgody użytkownika.
 

@@ -44,7 +44,7 @@ fun CalculatorsTab(onOpen: (CalculatorType) -> Unit, contentPadding: PaddingValu
                 Column(Modifier.padding(16.dp)) {
                     Text("Kalkulator naukowy", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Ręczne obliczenia krok po kroku w stylu Casio: kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
+                        "Ręczne obliczenia krok po kroku: ułamki, kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

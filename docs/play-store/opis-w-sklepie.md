@@ -9,7 +9,7 @@ GK² Geodezyjny Kalkulator
 **Krótki opis** (maks. 80 znaków):
 
 ```
-Obliczenia geodezyjne w terenie: wcięcia, ciągi, sieci, łuki, mapa i ULDK.
+Obliczenia geodezyjne w terenie: ciągi, sieci, łuki, masy ziemne, GNSS i mapa.
 ```
 
 **Kategoria**: Narzędzia (alternatywnie: Edukacja). **Tagi**: kalkulator, mapy, narzędzia.
@@ -29,8 +29,18 @@ OBLICZENIA
 • Wyrównanie sieci niwelacyjnej
 • Transformacja Helmerta z oceną dokładności
 • Łuk kołowy i łuk z klotoidami — punkty główne, pośrednie i miary do tyczenia biegunowego
+• Masy ziemne z modelu terenu (TIN): wykop, nasyp i bilans do poziomu, poziomu zrównoważonego lub płaszczyzny
+• Warstwice z punktów z wysokościami — szkic z warstwicami zasadniczymi i opisami
 
 Kąty w gradach, stopniach (także zapisem ° ′ ″) lub radianach, dokładność wyników do wyboru.
+
+KALKULATOR NAUKOWY
+Kalkulator z klasycznym układem klawiszy kalkulatora naukowego do ręcznych obliczeń krok po kroku: ułamki zapisywane piętrowo i liczone dokładnie (S⇔D), kąty w gradach, stopniach i radianach z zapisem ° ′ ″, Pol/Rec (azymut i długość z przyrostów), pamięć i zmienne, taśma poprzednich obliczeń, wstawianie współrzędnych punktów projektu.
+
+POMIAR GNSS
+• Pozycja z odbiornika telefonu przeliczana na układ projektu, dokładność pozioma i pionowa, PDOP/HDOP/VDOP
+• Satelity GPS, GLONASS, Galileo, BeiDou, QZSS i SBAS: widoczne i użyte w pozycji, siła sygnału, mapa nieba
+• Zapis punktu jako średnia z wybranej liczby epok z odchyleniami σ, kolejny numer i kod ustawiane automatycznie — szybki pomiar wielu punktów
 
 OBJAŚNIENIA I SZKICE
 Każde obliczenie ma kartę objaśnienia: dane, wzory, konwencje znaków, kontrole i źródła. Wynik pokazywany jest także na szkicu dopasowanym do obliczenia — łuki kątów, rzędne domiarów, boki nawiązania ciągu, elipsy błędów, styczne łuku — z widokiem pełnoekranowym i przybliżaniem.
@@ -54,7 +64,17 @@ Aplikacja nie zawiera reklam i nie zbiera danych — projekty są zapisywane tyl
 Podkłady mapowe: © OpenStreetMap, OpenFreeMap, GUGiK (ortofotomapa, działki, ULDK).
 ```
 
-**Co nowego w wersji 2.0.0** (maks. 500 znaków):
+**Co nowego w wersji 2.1.0** (maks. 500 znaków):
+
+```
+• Kalkulator naukowy z klasycznym układem klawiszy: ułamki, S⇔D, kąty ° ′ ″, Pol/Rec, pamięć i taśma obliczeń
+• Pomiar GNSS: satelity GPS/GLONASS/Galileo/BeiDou, dokładność, zapis punktów jako średnia z epok z automatycznym numerem i kodem
+• Masy ziemne z modelu terenu: wykop, nasyp, bilans, poziom zrównoważony
+• Warstwice z punktów z wysokościami
+• Poprawione szkice przy dużych współrzędnych
+```
+
+**Co nowego w wersji 2.0.0**:
 
 ```
 Nowa wersja zbudowana od podstaw:

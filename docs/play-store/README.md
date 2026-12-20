@@ -81,7 +81,7 @@ datę „Obowiązuje od”, wygeneruj HTML na nowo i wypchnij gałąź `gh-pages
 
 - Nazwa, krótki i pełny opis — z [opis-w-sklepie.md](opis-w-sklepie.md).
 - Ikona: `grafiki/icon-512.png`; grafika: `grafiki/feature-1024x500.png`.
-- Zrzuty telefonu: `grafiki/zrzuty/01…07` (w tej kolejności). Tablety — opcjonalnie.
+- Zrzuty telefonu: `grafiki/zrzuty/01…08` (w tej kolejności; Play przyjmuje maks. 8). Tablety — opcjonalnie.
 
 ## Krok 6. Testy
 
@@ -99,12 +99,25 @@ datę „Obowiązuje od”, wygeneruj HTML na nowo i wypchnij gałąź `gh-pages
 Produkcja → Utwórz wersję → „Dodaj z biblioteki” (ten sam AAB z testów) → kraje (np. Polska
 lub wszystkie) → Wyślij do sprawdzenia. Pierwsza weryfikacja trwa zwykle od kilku godzin do kilku dni.
 
+## Wydanie aktualizacji
+
+1. W `app/build.gradle.kts` zwiększ `versionCode` (o 1) i `versionName`, uzupełnij „Co nowego” w [opis-w-sklepie.md](opis-w-sklepie.md).
+2. `./gradlew test :app:bundleRelease` — pakiet podpisany kluczem z `keystore.properties`; skopiuj go jako `release/GK2-<wersja>-<versionCode>.aab`.
+3. Konsola Play → ścieżka, na której jest aplikacja (testy wewnętrzne / zamknięte / produkcja) → **Utwórz wersję** →
+   prześlij AAB → „Co nowego” → Zapisz → Sprawdź → Wdróż (dla produkcji: Wyślij do sprawdzenia).
+4. Gdy zmieniły się funkcje lub uprawnienia, sprawdź [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) i politykę prywatności
+   (po zmianie polityki zaktualizuj datę i opublikuj stronę na GitHub Pages — gałąź `gh-pages`).
+5. Nowe zrzuty i opis: Rozwój → „Główna strona aplikacji” (zmiany strony sklepu też przechodzą przegląd).
+
+Jeśli poprzednia wersja jest jeszcze w przeglądzie, nowa wersja na tej samej ścieżce ją zastępuje i przegląd
+dotyczy już nowej — może to wydłużyć oczekiwanie. Można też poczekać na zatwierdzenie i dopiero wtedy wysłać aktualizację.
+
 ## Lista kontrolna wydania
 
 - [ ] `./gradlew test` — wszystkie testy przechodzą
 - [ ] `versionCode` większy niż w poprzednim wydaniu
 - [ ] wersja release sprawdzona na urządzeniu (projekt przykładowy, historia, mapa, eksport PDF)
-- [ ] `keytool -printcert -jarfile …aab` pokazuje klucz przesyłania
+- [ ] `keytool -printcert -jarfile …aab` pokazuje klucz przesyłania (SHA-256 `A0:38:71:34:…:CE:D1:4C`)
 - [x] polityka prywatności opublikowana
 - [ ] URL polityki wpisany w Konsoli Play
 - [ ] kopia zapasowa klucza i hasła
