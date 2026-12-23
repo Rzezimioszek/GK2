@@ -19,5 +19,9 @@ data class GnssRoute(val projectId: Long) : NavKey
 @Serializable
 data class ScientificCalculatorRoute(val projectId: Long = -1) : NavKey
 
+/** Lokalizator (ULDK, UUG); [projectId] ≤ 0 — bez projektu. */
+@Serializable
+data class LocatorRoute(val projectId: Long = -1) : NavKey
+
 @Serializable
 data class CalculatorRoute(val projectId: Long, val type: CalculatorType) : NavKey

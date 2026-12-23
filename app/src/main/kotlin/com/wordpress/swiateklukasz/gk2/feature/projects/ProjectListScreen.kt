@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +53,7 @@ import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
 fun ProjectListScreen(
     onOpenProject: (Project) -> Unit,
     onOpenScientific: () -> Unit = {},
+    onOpenLocator: () -> Unit = {},
     viewModel: ProjectListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ fun ProjectListScreen(
         onOpenDemo = { viewModel.openDemo(onOpenProject) },
         preparingDemo = preparingDemo,
         onOpenScientific = onOpenScientific,
+        onOpenLocator = onOpenLocator,
     )
 }
 
@@ -77,6 +80,7 @@ internal fun ProjectListContent(
     onOpenDemo: () -> Unit = {},
     preparingDemo: Boolean = false,
     onOpenScientific: () -> Unit = {},
+    onOpenLocator: () -> Unit = {},
 ) {
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var projectToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -88,6 +92,9 @@ internal fun ProjectListContent(
             LargeTopAppBar(
                 title = { Text("Projekty") },
                 actions = {
+                    IconButton(onClick = onOpenLocator) {
+                        Icon(Icons.Default.Search, contentDescription = "Lokalizator adresów i działek")
+                    }
                     IconButton(onClick = onOpenScientific) {
                         Icon(CalculatorIcon, contentDescription = "Kalkulator naukowy")
                     }

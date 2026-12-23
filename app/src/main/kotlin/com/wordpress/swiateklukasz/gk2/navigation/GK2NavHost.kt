@@ -11,6 +11,7 @@ import com.wordpress.swiateklukasz.gk2.feature.project.ProjectHomeScreen
 import com.wordpress.swiateklukasz.gk2.feature.projects.ProjectListScreen
 import com.wordpress.swiateklukasz.gk2.feature.scicalc.SciCalcScreen
 import com.wordpress.swiateklukasz.gk2.feature.gnss.GnssScreen
+import com.wordpress.swiateklukasz.gk2.feature.locator.LocatorScreen
 
 @Composable
 fun GK2NavHost() {
@@ -31,6 +32,7 @@ fun GK2NavHost() {
                         backStack.add(ProjectRoute(project.id, project.name))
                     },
                     onOpenScientific = { backStack.add(ScientificCalculatorRoute()) },
+                    onOpenLocator = { backStack.add(LocatorRoute()) },
                 )
             }
             entry<ProjectRoute> { route ->
@@ -41,10 +43,14 @@ fun GK2NavHost() {
                     onOpenCalculator = { type -> backStack.add(CalculatorRoute(route.projectId, type)) },
                     onOpenScientific = { backStack.add(ScientificCalculatorRoute(route.projectId)) },
                     onOpenGnss = { backStack.add(GnssRoute(route.projectId)) },
+                    onOpenLocator = { backStack.add(LocatorRoute(route.projectId)) },
                 )
             }
             entry<GnssRoute> { route ->
                 GnssScreen(projectId = route.projectId, onBack = { backStack.removeLastOrNull() })
+            }
+            entry<LocatorRoute> { route ->
+                LocatorScreen(projectId = route.projectId, onBack = { backStack.removeLastOrNull() })
             }
             entry<ScientificCalculatorRoute> { route ->
                 SciCalcScreen(projectId = route.projectId, onBack = { backStack.removeLastOrNull() })

@@ -4,10 +4,10 @@
     <!-- GPS nie jest wymagany do instalacji — bez niego działa wszystko poza pozycją na mapie. -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- Tylko mapa: podkłady (OpenFreeMap, GUGiK). Obliczenia i dane działają bez sieci. -->
+    <!-- Tylko mapa i lokalizator: podkłady (OpenFreeMap, GUGiK), ULDK, UUG. Obliczenia i dane działają bez sieci. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Pozycja telefonu na mapie — prośba o zgodę dopiero po dotknięciu przycisku lokalizacji. -->
+    <!-- Pozycja telefonu (mapa, GNSS, lokalizator) — prośba o zgodę dopiero przy użyciu. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 

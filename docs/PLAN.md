@@ -45,32 +45,24 @@ Błędy blokujące pracę lub dające złe wyniki poprawiamy od razu w wersji 2.
 
 ### F2. Lokalizator: działki, budynki, jednostki PRG i adresy z nawigacją
 
-- **Status:** propozycja
-- **Źródło:** autor aplikacji, 23 grudnia 2026
-- **Cel:** osobne narzędzie, które szybko znajduje działkę, budynek, jednostkę lub adres i pozwala do nich dojechać.
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (23 grudnia 2026)
+- **Źródło:** autor aplikacji
+- **Dostęp:** ikona lupy na liście projektów oraz Obliczenia → Narzędzia → Lokalizator.
 
-**Przebieg**
-1. Wybór, czego szukamy: działka, budynek, obręb, gmina, powiat, województwo albo adres.
-2. Wpisanie identyfikatora, nazwy lub adresu, albo użycie bieżącej pozycji („co tu jest?”).
-3. Wynik: dane obiektu, położenie na mapie, współrzędne.
-4. Akcje: **Nawiguj**, pokaż na mapie, kopiuj lub udostępnij, zapisz punkt w projekcie.
+**Zrobione**
+- Adresy (UUG), działki, budynki, obręby, gminy, powiaty i województwa (ULDK).
+- „Co tu jest?” z pozycji telefonu, historia ostatnich 20 wyszukiwań, działanie bez projektu.
+- Cel nawigacji: środek działki (zawsze wewnątrz granic), najbliższy adres do 100 m albo miejsce wskazane na mapie. Dla gminy, powiatu i województwa tylko miejsce wskazane.
+- Nawigacja w Google Maps lub innej aplikacji, kopiowanie, udostępnianie, zapis punktu w projekcie.
 
-**Zakres**
-- Działki, budynki i jednostki PRG z ULDK. Klient jest gotowy (`Uldk.kt`: wyszukiwanie po identyfikatorze i po współrzędnych), ale dziś dostępny tylko z mapy.
-- Adresy z UUG (Usługa Uniwersalnego Geokodowania GUGiK): adres → współrzędne i współrzędne → najbliższy adres. Nowy klient i testy parsera.
-- Narzędzie działa bez projektu, jak kalkulator naukowy. Układ projektu jest potrzebny dopiero przy zapisie punktu.
-- Nawigacja przez systemowy odnośnik do współrzędnych WGS84: otwiera Google Maps lub inną zainstalowaną aplikację. Bez klucza API i opłat.
-- Historia ostatnich wyszukiwań, tylko na urządzeniu.
+**Znane ograniczenia**
+- UUG nie rozpoznaje miejscowości bez polskich znaków i zwraca najwyżej 15 adresów.
+- ULDK nie szuka gmin i powiatów po nazwie, dlatego podaje się leżącą w nich miejscowość.
 
-**Ograniczenia**
-- Wymaga internetu i działania usług GUGiK.
-- Cel w środku działki może leżeć daleko od drogi, więc nawigacja może doprowadzić do złej strony. Dla działek kształtu L środek może wypaść poza granicą, dlatego potrzebny jest punkt na pewno leżący wewnątrz.
-
-**Do ustalenia**
-- Cel nawigacji do działki: punkt wewnątrz, najbliższy adres czy miejsce wskazane na mapie?
-- Czy dla jednostek PRG nawigacja jest potrzebna, czy wystarczy pokazanie granic?
-- Sprawdzić w dokumentacji UUG format odpowiedzi, układ współrzędnych i ewentualne limity.
-- Przed wydaniem uzupełnić politykę prywatności i „Bezpieczeństwo danych”: wpisany adres lub pozycja trafia do UUG, a cel do wybranej aplikacji nawigacyjnej.
+**Przed wydaniem 2.2.0**
+- Opublikować zaktualizowaną politykę prywatności (treść gotowa w `docs/play-store`, zmienić datę obowiązywania).
+- Zmienić odpowiedzi „Bezpieczeństwo danych”: dochodzi dokładna lokalizacja.
+- Uzupełnić opis w sklepie, zrzuty i tekst „Co nowego”.
 
 ## Na później i do rozważenia
 
@@ -102,4 +94,4 @@ Krótko, bez nazwisk autorów. Przy przeglądzie przenosimy wpisy do sekcji wyż
 3. Zdecydować: 2.2.0, na później albo odrzucone, i zmienić status.
 4. Zapisać ustalony zakres poniżej.
 
-**Zakres 2.2.0:** *jeszcze nieustalony*
+**Zakres 2.2.0:** F2 (gotowe). Pozostałe pozycje: *do ustalenia*.

@@ -17,17 +17,25 @@ przycisku lokalizacji na mapie albo po otwarciu narzędzia „Pomiar GNSS”. Po
 pokazania jej na mapie, do pomiaru punktów (zapisywanych w projekcie na telefonie) i do wpisania
 współrzędnych nowego punktu; narzędzie pomiaru odczytuje też z odbiornika telefonu informacje
 o widocznych satelitach. Lokalizacja jest używana tylko przy otwartej aplikacji — nie jest
-zapisywana w tle ani wysyłana do wydawcy ani innych podmiotów.
+zapisywana w tle ani wysyłana do wydawcy. Na zewnątrz trafia tylko w jednym przypadku: gdy
+w Lokalizatorze użyjesz przycisku „Co tu jest?”, położenie telefonu zostaje jednorazowo wysłane
+do usług GUGiK (ULDK lub UUG), aby znaleźć działkę, budynek, jednostkę albo adres w tym miejscu.
 
 ## Usługi zewnętrzne
 
-Część funkcji mapy korzysta z publicznych usług internetowych. Wysyłane są do nich wyłącznie
+Mapa i Lokalizator korzystają z publicznych usług internetowych. Wysyłane są do nich wyłącznie
 zapytania potrzebne do działania funkcji, bez identyfikatorów użytkownika:
 
 - **OpenFreeMap** (tiles.openfreemap.org) — podkład mapy; zapytania o fragmenty mapy dla oglądanego obszaru;
 - **Główny Urząd Geodezji i Kartografii** — ortofotomapa i mapa działek (mapy.geoportal.gov.pl,
   integracja.gugik.gov.pl) oraz usługa ULDK (uldk.gugik.gov.pl) — zapytania o oglądany obszar,
-  wpisany identyfikator lub numer działki albo współrzędne wskazanego na mapie miejsca.
+  wpisany identyfikator lub numer działki albo współrzędne wskazanego na mapie miejsca;
+- **GUGiK, usługa UUG** (services.gugik.gov.pl/uug) — wpisany adres albo współrzędne znalezionej
+  działki, budynku lub położenia telefonu, aby podać najbliższy adres.
+
+Przycisk nawigacji przekazuje współrzędne i nazwę wybranego celu do aplikacji map zainstalowanej
+na urządzeniu (np. Google Maps) lub do przeglądarki. Dalej obowiązują zasady tej aplikacji.
+Historia wyszukiwań w Lokalizatorze jest zapisywana w danych aplikacji i można ją tam wyczyścić.
 
 Jak każde połączenie internetowe, zapytania te ujawniają operatorom usług adres IP urządzenia.
 Przetwarzanie przez nich danych regulują ich własne zasady.

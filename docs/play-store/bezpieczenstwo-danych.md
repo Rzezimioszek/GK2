@@ -2,6 +2,16 @@
 
 Stan dla wersji 2.1.0 (bez zmian względem 2.0.0 — pomiar GNSS przetwarza pozycję tylko na urządzeniu). Przy zmianie funkcji (np. dodaniu analityki) odpowiedzi trzeba zaktualizować.
 
+## Zmiana potrzebna przy wydaniu 2.2.0
+
+Lokalizator („Co tu jest?”) wysyła położenie telefonu do usług GUGiK, więc odpowiedź „Nie” poniżej
+przestaje być właściwa. Przed wysłaniem 2.2.0 zaznacz w formularzu:
+
+- **Lokalizacja → Dokładna lokalizacja** (oraz przybliżona): *zbierana*, *nieudostępniana*
+  (przekazanie następuje na wyraźne działanie użytkownika), *przetwarzana tymczasowo*,
+  *opcjonalna*, cel: *funkcje aplikacji*.
+- W tym samym czasie opublikuj zaktualizowaną politykę prywatności.
+
 ## Bezpieczeństwo danych (Data safety)
 
 | Pytanie | Odpowiedź |

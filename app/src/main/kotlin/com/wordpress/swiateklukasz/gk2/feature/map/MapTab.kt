@@ -449,7 +449,7 @@ private const val ULDK_SOURCE = "gk2-uldk"
 private const val ULDK_FILL = "gk2-uldk-fill"
 private const val ULDK_LINE = "gk2-uldk-line"
 
-private fun fitCamera(map: MapLibreMap, b: GeoBounds) {
+internal fun fitCamera(map: MapLibreMap, b: GeoBounds) {
     if (b.north - b.south < 1e-6 && b.east - b.west < 1e-6) {
         map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(b.south, b.west), 17.0))
         return
@@ -548,7 +548,7 @@ private fun Message(text: String, action: String, onAction: () -> Unit) {
 
 /** Przekazuje cykl życia ekranu do MapView (wymaga tego MapLibre). */
 @Composable
-private fun MapViewLifecycle(mapView: MapView) {
+internal fun MapViewLifecycle(mapView: MapView) {
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
