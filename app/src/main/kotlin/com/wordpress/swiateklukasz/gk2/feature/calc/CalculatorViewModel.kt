@@ -39,7 +39,7 @@ class CalculatorViewModel @AssistedInject constructor(
     val env: StateFlow<CalculatorEnv?> = combine(
         projects.observeProject(projectId).filterNotNull(),
         points.observePoints(projectId),
-    ) { project, list -> CalculatorEnv(project.angleUnit, project.precision, list) }
+    ) { project, list -> CalculatorEnv(project.angleUnit, project.precision, list, projectId) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _messages = Channel<String>(Channel.BUFFERED)

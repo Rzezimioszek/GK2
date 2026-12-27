@@ -172,7 +172,7 @@ private fun GnssContent(
 }
 
 @Composable
-private fun InfoCard(title: String, text: String, action: String, onAction: () -> Unit) {
+internal fun InfoCard(title: String, text: String, action: String, onAction: () -> Unit) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)

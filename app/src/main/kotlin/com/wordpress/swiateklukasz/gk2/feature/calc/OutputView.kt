@@ -65,6 +65,11 @@ fun describeValues(values: Map<String, Double>, unit: AngleUnit, precision: Int)
         CalculationValue.MIN_HEIGHT to "Najniższy punkt",
         CalculationValue.MAX_HEIGHT to "Najwyższy punkt",
         CalculationValue.TRIANGLES to "Trójkąty modelu terenu",
+        CalculationValue.SUM_BACK to "Suma odczytów wstecz",
+        CalculationValue.SUM_FORE to "Suma odczytów w przód",
+        CalculationValue.HEIGHT_DIFFERENCE to "Przewyższenie ciągu ΣΔh",
+        CalculationValue.LEVELING_MISCLOSURE to "Odchyłka ciągu f",
+        CalculationValue.SETUP_DISCREPANCY to "Różnica pomiarów maks.",
     )
     return order.mapNotNull { (key, label) ->
         val v = values[key] ?: return@mapNotNull null
@@ -94,12 +99,24 @@ fun describeValues(values: Map<String, Double>, unit: AngleUnit, precision: Int)
             -> "${formatFixed(v, precision)} m"
             CalculationValue.SLOPE_X, CalculationValue.SLOPE_Y -> "${formatFixed(v * 100, 3)} %"
             CalculationValue.TRIANGLES, CalculationValue.CONTOUR_LINES -> formatFixed(v, 0)
+            CalculationValue.SUM_BACK, CalculationValue.SUM_FORE, CalculationValue.HEIGHT_DIFFERENCE,
+            -> "${formatFixed(v, maxOf(precision, 3))} m"
+            CalculationValue.LEVELING_MISCLOSURE -> withLimit(v, values[CalculationValue.LEVELING_TOLERANCE])
+            CalculationValue.SETUP_DISCREPANCY -> withLimit(v, values[CalculationValue.SETUP_TOLERANCE])
             CalculationValue.MISCLOSURE_X, CalculationValue.MISCLOSURE_Y,
             CalculationValue.LINEAR_MISCLOSURE, CalculationValue.LINE_MISCLOSURE,
             -> "${formatFixed(v, precision)} m"
             else -> formatDistance(v, precision)
         }
     }
+}
+
+/** Odchyłka [m] w milimetrach z oceną względem dopuszczalnej. */
+private fun withLimit(value: Double, limit: Double?): String {
+    val text = "${formatFixed(value * 1000, 1)} mm"
+    if (limit == null) return text
+    val ok = kotlin.math.abs(value) <= limit + 1e-9
+    return "$text${if (ok) "" else " ZA DUŻA"} (dop. ±${formatFixed(limit * 1000, 1)})"
 }
 
 /** Poprawka sformatowana do wyświetlenia. */

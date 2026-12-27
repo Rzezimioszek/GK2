@@ -14,11 +14,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnOrder
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfOptions
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointTextParser
 import com.wordpress.swiateklukasz.gk2.core.designsystem.theme.CoordinateTextStyle
 import com.wordpress.swiateklukasz.gk2.ui.formatFixed
@@ -141,6 +145,7 @@ fun PointEditorSheet(
     onDismiss: () -> Unit,
     onSave: (PointDraft, onResult: (PointResult) -> Unit) -> Unit,
     onDelete: (Point) -> Unit,
+    onGuide: ((Point) -> Unit)? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(point?.name ?: suggestedName) }
     var x by rememberSaveable { mutableStateOf((point?.x ?: prefill?.x)?.let(::editableNumber) ?: "") }
@@ -186,6 +191,12 @@ fun PointEditorSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = control, onCheckedChange = { control = it })
                 Text("Punkt osnowy (stały)")
+            }
+            if (point != null && onGuide != null) {
+                OutlinedButton(onClick = { onGuide(point) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Place, contentDescription = null)
+                    Text(" Dojdź do punktu")
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (point != null) {
@@ -339,19 +350,28 @@ fun ImportReportDialog(fileName: String?, report: ImportReport, onDismiss: () ->
 fun ExportDialog(
     pointCount: Int,
     onDismiss: () -> Unit,
-    onSaveAs: (PointExportFormat) -> Unit,
-    onShare: (PointExportFormat) -> Unit,
+    onSaveAs: (PointExportFormat, DxfOptions) -> Unit,
+    onShare: (PointExportFormat, DxfOptions) -> Unit,
+    polygonCount: Int = 0,
+    contourInterval: Double? = null,
 ) {
     var format by rememberSaveable { mutableStateOf(PointExportFormat.TXT) }
+    var scale by rememberSaveable { mutableIntStateOf(500) }
+    var heights by rememberSaveable { mutableStateOf(true) }
+    var codes by rememberSaveable { mutableStateOf(false) }
+    var polygons by rememberSaveable { mutableStateOf(true) }
+    var contours by rememberSaveable { mutableStateOf(true) }
+    val dxf = DxfOptions(scale, heights, codes, polygons && polygonCount > 0, contours && contourInterval != null)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Eksport ${pointsCount(pointCount)}") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 listOf(
                     PointExportFormat.TXT to "TXT — „nr X Y H kod” (programy geodezyjne)",
                     PointExportFormat.CSV to "CSV — średniki, przecinek dziesiętny (Excel)",
                     PointExportFormat.GEOJSON to "GeoJSON — GIS (WGS84, gdy projekt ma układ PL-2000/PL-1992)",
+                    PointExportFormat.DXF to "DXF — rysunek do programów CAD (AutoCAD, C-Geo, QGIS…)",
                 ).forEach { (value, label) ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -364,14 +384,41 @@ fun ExportDialog(
                         Text(label, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                if (format == PointExportFormat.DXF) {
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    Text("Wielkość opisów dla skali 1:", style = MaterialTheme.typography.labelLarge)
+                    ChoiceRow(listOf(250, 500, 1000, 2000).map { it to it.toString() }, scale, { scale = it })
+                    DxfCheck("Wysokości H", heights) { heights = it }
+                    DxfCheck("Kody punktów", codes) { codes = it }
+                    if (polygonCount > 0) DxfCheck("Wieloboki z obliczeń pola ($polygonCount)", polygons) { polygons = it }
+                    if (contourInterval != null) {
+                        DxfCheck("Ostatnio zapisane warstwice (co ${formatFixed(contourInterval, 2)} m)", contours) { contours = it }
+                    }
+                    Text(
+                        "Osie rysunku: X — wschód, Y — północ. Każdy rodzaj obiektu ma osobną warstwę.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {
             Row {
-                TextButton(onClick = { onShare(format) }) { Text("Udostępnij") }
-                TextButton(onClick = { onSaveAs(format) }) { Text("Zapisz plik") }
+                TextButton(onClick = { onShare(format, dxf) }) { Text("Udostępnij") }
+                TextButton(onClick = { onSaveAs(format, dxf) }) { Text("Zapisz plik") }
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } },
     )
+}
+
+@Composable
+private fun DxfCheck(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text("  $label", style = MaterialTheme.typography.bodyMedium)
+    }
 }

@@ -6,6 +6,9 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HeightSnapshot
 import com.wordpress.swiateklukasz.gk2.core.data.calc.InverseInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.IntermediateReading
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogStation
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingObservationData
 import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
@@ -124,6 +127,17 @@ class DemoProjectSeeder @Inject constructor(
                 LevelingObservationData("T2", "O3", -0.231, 0.09),
                 LevelingObservationData("O2", "T1", -0.012, 0.08),
             ),
+        )
+
+        // Dziennik niwelacji O1 → S1 → O4 z dwoma pomiarami na stanowisku i punktem pośrednim S2.
+        inputs += LevelingLogInput(
+            start = HeightSnapshot("O1", 231.204),
+            stations = listOf(
+                LevelingLogStation("S1", 1.214, 1.587, 1.302, 1.676, listOf(IntermediateReading("S2", 1.731))),
+                LevelingLogStation("O4", 1.105, 1.531, 1.187, 1.612),
+            ),
+            end = HeightSnapshot("O4", 230.403),
+            lengthKm = 0.29, toleranceMmPerKm = 20.0, setupToleranceMm = 4.0,
         )
 
         inputs.forEach { input ->

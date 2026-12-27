@@ -12,6 +12,9 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.ControlPair
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HeightSnapshot
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.InverseInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.IntermediateReading
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogStation
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingObservationData
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LinearIntersectionInput
@@ -113,6 +116,14 @@ class SketchAndHelpTest {
         ),
         EarthworksInput(terrain, DesignSurface.BALANCED),
         ContoursInput(terrain, interval = 0.5),
+        LevelingLogInput(
+            HeightSnapshot("R1", 100.0),
+            listOf(
+                LevelingLogStation("PP1", 1.500, 1.200, intermediates = listOf(IntermediateReading("5", 1.0))),
+                LevelingLogStation("R2", 0.800, 1.900),
+            ),
+            end = HeightSnapshot("R2", 99.196), lengthKm = 0.2, toleranceMmPerKm = 20.0,
+        ),
     )
 
     /** Pagórek na siatce 5×5 co 10 m. */

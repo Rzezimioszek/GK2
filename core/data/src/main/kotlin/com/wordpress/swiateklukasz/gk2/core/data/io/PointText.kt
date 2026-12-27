@@ -245,6 +245,9 @@ enum class PointExportFormat(val extension: String, val mimeType: String) {
 
     /** GeoJSON (FeatureCollection punktów; WGS84, gdy projekt ma układ państwowy). */
     GEOJSON("geojson", "application/geo+json"),
+
+    /** Rysunek CAD (R12) — punkty z opisami, wieloboki i warstwice; tekst w Windows-1250. */
+    DXF("dxf", "application/dxf"),
 }
 
 data class ExportPoint(val name: String, val x: Double, val y: Double, val h: Double?, val code: String?)

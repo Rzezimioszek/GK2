@@ -13,9 +13,9 @@ sam je wyeksportuje lub udostępni (np. plik CSV albo PDF) albo gdy włączona j
 zapasowa Androida (Google) — na zasadach ustawionych przez użytkownika w systemie.
 
 **Lokalizacja telefonu** — aplikacja prosi o zgodę na dostęp do lokalizacji dopiero po dotknięciu
-przycisku lokalizacji na mapie albo po otwarciu narzędzia „Pomiar GNSS”. Pozycja służy wyłącznie do
-pokazania jej na mapie, do pomiaru punktów (zapisywanych w projekcie na telefonie) i do wpisania
-współrzędnych nowego punktu; narzędzie pomiaru odczytuje też z odbiornika telefonu informacje
+przycisku lokalizacji na mapie albo po otwarciu narzędzi „Pomiar GNSS” i „Dojście do punktu”. Pozycja służy wyłącznie do
+pokazania jej na mapie, do pomiaru punktów (zapisywanych w projekcie na telefonie), do wskazania
+kierunku i odległości do wybranego punktu oraz do wpisania współrzędnych nowego punktu; narzędzie pomiaru odczytuje też z odbiornika telefonu informacje
 o widocznych satelitach. Lokalizacja jest używana tylko przy otwartej aplikacji — nie jest
 zapisywana w tle ani wysyłana do wydawcy. Na zewnątrz trafia tylko w jednym przypadku: gdy
 w Lokalizatorze użyjesz przycisku „Co tu jest?”, położenie telefonu zostaje jednorazowo wysłane

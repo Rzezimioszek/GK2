@@ -59,7 +59,29 @@ Błędy blokujące pracę lub dające złe wyniki poprawiamy od razu w wersji 2.
 - UUG nie rozpoznaje miejscowości bez polskich znaków i zwraca najwyżej 15 adresów.
 - ULDK nie szuka gmin i powiatów po nazwie, dlatego podaje się leżącą w nich miejscowość.
 
-**Przed wydaniem 2.2.0**
+### F3. Eksport DXF
+
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Dostęp:** Punkty → menu → Eksport → DXF.
+- **Zrobione:** punkty i osnowa z numerami, wysokościami i kodami, wieloboki z obliczeń pola, najnowsze zapisane warstwice; osobne warstwy, wielkość opisów dla skali 1:250–1:2000.
+- **Sprawdzone:** odczyt w GDAL. **Do sprawdzenia:** AutoCAD, C-Geo lub inny program CAD.
+
+### F4. Dojście do punktu
+
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Dostęp:** Obliczenia → Narzędzia, edycja punktu, karta punktu na mapie, Lokalizator → „Dojdź pieszo”.
+- **Zrobione:** strzałka z kompasu, odległość, azymut, ΔX/ΔY, promień poszukiwań według dokładności pozycji.
+- **Do sprawdzenia:** kompas i strzałka na prawdziwym telefonie w terenie.
+
+### F5. Dziennik niwelacji
+
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Dostęp:** Obliczenia → Niwelacja → Dziennik niwelacji.
+- **Zrobione:** odczyty wstecz, pośrednie i w przód (mm lub m), dwa pomiary na stanowisku z kontrolą, odchyłka i jej rozrzucenie, dopuszczalna k·√L, zapis H do punktów, profil, automatyczny zapis wpisywanych danych.
+- **Do potwierdzenia:** domyślne wartości dopuszczalne (k = 20 mm, 4 mm na stanowisku).
+
+### Przed wydaniem 2.2.0
+
 - Opublikować zaktualizowaną politykę prywatności (treść gotowa w `docs/play-store`, zmienić datę obowiązywania).
 - Zmienić odpowiedzi „Bezpieczeństwo danych”: dochodzi dokładna lokalizacja.
 - Uzupełnić opis w sklepie, zrzuty i tekst „Co nowego”.
@@ -79,6 +101,21 @@ Błędy blokujące pracę lub dające złe wyniki poprawiamy od razu w wersji 2.
 - **Status:** propozycja, wymaga P1
 - Na Androidzie możliwe byłoby skanowanie przez ARCore, ale większość telefonów nie ma LiDAR-u i wynik byłby mniej pewny.
 
+### Pomysły narzędzi (grudzień 2026)
+
+Status wszystkich: propozycja. Nakład to wstępna ocena.
+
+| Nr | Pomysł | Dla kogo | Nakład | Uwagi |
+|---|---|---|---|---|
+| P3 | Podział działki: odcięcie zadanego pola linią równoległą lub przez wskazany punkt | geodeci, studenci | średni | |
+| P4 | Przelicznik współrzędnych bez projektu: PL-2000, PL-1992, WGS84 | wszyscy | mały | |
+| P5 | Tachimetria: dziennik z kątem pionowym i wysokościami instrumentu oraz lustra, wynik X, Y, H | geodeci, studenci | średni | |
+| P6 | Warstwy na mapie: uzbrojenie terenu i osnowa z usług GUGiK | geodeci, projektanci | średni | sprawdzić dostępność i kompletność danych w powiatach |
+| P7 | Wysokość terenu i profil z numerycznego modelu GUGiK | projektanci, budowlańcy | średni | wymaga internetu |
+| P8 | Zdjęcia i notatki przy punkcie, opis położenia w PDF | geodeci | średni | |
+| P9 | Zewnętrzny odbiornik RTK przez Bluetooth | geodeci | duży | konieczne testy na sprzęcie |
+| P10 | Tryb nauki: losowe zadania ze sprawdzaniem i rozwiązaniem krok po kroku | uczniowie, studenci | duży | powód, by szkoły polecały aplikację |
+
 ## Nowe pomysły i opinie
 
 Krótko, bez nazwisk autorów. Przy przeglądzie przenosimy wpisy do sekcji wyżej.
@@ -94,4 +131,4 @@ Krótko, bez nazwisk autorów. Przy przeglądzie przenosimy wpisy do sekcji wyż
 3. Zdecydować: 2.2.0, na później albo odrzucone, i zmienić status.
 4. Zapisać ustalony zakres poniżej.
 
-**Zakres 2.2.0:** F2 (gotowe). Pozostałe pozycje: *do ustalenia*.
+**Zakres 2.2.0** („znajdź, zmierz, przekaż dalej”): F2, F3, F4, F5 — gotowe w kodzie. F1 (import skanu): bez decyzji.

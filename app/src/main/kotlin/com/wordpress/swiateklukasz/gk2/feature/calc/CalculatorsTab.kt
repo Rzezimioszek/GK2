@@ -25,7 +25,22 @@ fun CalculatorsTab(
     onOpenScientific: () -> Unit = {},
     onOpenGnss: () -> Unit = {},
     onOpenLocator: () -> Unit = {},
+    onOpenGuide: () -> Unit = {},
 ) {
+    val tools = listOf(
+        Triple(
+            "Kalkulator naukowy",
+            "Ręczne obliczenia krok po kroku: ułamki, kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
+            onOpenScientific,
+        ),
+        Triple(
+            "Pomiar GNSS",
+            "Pozycja z telefonu: satelity GPS/GLONASS/Galileo/BeiDou, dokładność, zapis punktów jako średnia z epok",
+            onOpenGnss,
+        ),
+        Triple("Lokalizator", "Adresy, działki, budynki i jednostki administracyjne: położenie, współrzędne, nawigacja", onOpenLocator),
+        Triple("Dojście do punktu", "Strzałka, odległość i azymut do punktu projektu — do odszukania osnowy lub granicy w terenie", onOpenGuide),
+    )
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 300.dp),
         contentPadding = PaddingValues(
@@ -45,39 +60,11 @@ fun CalculatorsTab(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
-        item {
-            ElevatedCard(onClick = onOpenScientific, modifier = Modifier.fillMaxWidth()) {
+        items(tools) { (title, description, open) ->
+            ElevatedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Kalkulator naukowy", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Ręczne obliczenia krok po kroku: ułamki, kąty DEG/RAD/GRA, °′″, Pol/Rec, pamięć, współrzędne punktów",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        item {
-            ElevatedCard(onClick = onOpenGnss, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Pomiar GNSS", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Pozycja z telefonu: satelity GPS/GLONASS/Galileo/BeiDou, dokładność, zapis punktów jako średnia z epok",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        item {
-            ElevatedCard(onClick = onOpenLocator, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Lokalizator", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Adresy, działki, budynki i jednostki administracyjne: położenie, współrzędne, nawigacja",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

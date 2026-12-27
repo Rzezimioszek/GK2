@@ -141,6 +141,15 @@ object CalculationValue {
     const val TRIANGLES = "triangles"
     const val CONTOUR_INTERVAL = "contourInterval"
     const val CONTOUR_LINES = "contourLines"
+
+    // Dziennik niwelacji
+    const val HEIGHT_DIFFERENCE = "heightDifference"
+    const val SUM_BACK = "sumBack"
+    const val SUM_FORE = "sumFore"
+    const val LEVELING_MISCLOSURE = "levelingMisclosure"
+    const val LEVELING_TOLERANCE = "levelingTolerance"
+    const val SETUP_DISCREPANCY = "setupDiscrepancy"
+    const val SETUP_TOLERANCE = "setupTolerance"
 }
 
 /**

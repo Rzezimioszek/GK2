@@ -5,7 +5,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.model.Point
 import com.wordpress.swiateklukasz.gk2.core.geodesy.AngleUnit
 
 /** Dane projektu potrzebne formularzom kalkulatorów. */
-data class CalculatorEnv(val unit: AngleUnit, val precision: Int, val points: List<Point>) {
+data class CalculatorEnv(val unit: AngleUnit, val precision: Int, val points: List<Point>, val projectId: Long = 0) {
     val names: Set<String> = points.mapTo(HashSet()) { it.name }
     private val byId = points.associateBy { it.id }
 

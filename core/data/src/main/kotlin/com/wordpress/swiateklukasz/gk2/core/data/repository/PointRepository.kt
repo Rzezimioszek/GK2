@@ -3,6 +3,11 @@ package com.wordpress.swiateklukasz.gk2.core.data.repository
 import androidx.room.withTransaction
 import com.wordpress.swiateklukasz.gk2.core.data.Clock
 import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnOrder
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfContour
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfExporter
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfOptions
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfPoint
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfPolygon
 import com.wordpress.swiateklukasz.gk2.core.data.io.ExportPoint
 import com.wordpress.swiateklukasz.gk2.core.data.io.GeoJsonExporter
 import com.wordpress.swiateklukasz.gk2.core.data.io.ParseIssue
@@ -172,20 +177,33 @@ class PointRepository @Inject constructor(
         ids: Set<Long>? = null,
         coordinateSystem: CoordinateSystem? = null,
     ): String {
-        val points = getPoints(projectId)
-            .filter { ids == null || it.id in ids }
-            .map { ExportPoint(it.name, it.x, it.y, it.h, it.code) }
+        val selected = getPoints(projectId).filter { ids == null || it.id in ids }
+        val points = selected.map { it.toExport() }
         return when (format) {
             PointExportFormat.TXT -> PointTextExporter.txt(points, decimals)
             PointExportFormat.CSV -> PointTextExporter.csv(points, decimals)
             PointExportFormat.GEOJSON -> GeoJsonExporter.export(points, decimals, coordinateSystem)
+            PointExportFormat.DXF -> DxfExporter.export(selected.map { DxfPoint(it.toExport(), it.isControl) }, decimals = decimals)
         }
     }
+
+    /** Rysunek DXF ze wszystkimi punktami projektu oraz wielobokami i warstwicami z obliczeń. */
+    suspend fun exportDxf(
+        projectId: Long,
+        decimals: Int,
+        options: DxfOptions,
+        polygons: List<DxfPolygon> = emptyList(),
+        contours: List<DxfContour> = emptyList(),
+    ): String = DxfExporter.export(
+        getPoints(projectId).map { DxfPoint(it.toExport(), it.isControl) }, polygons, contours, decimals, options,
+    )
 
     fun observeCount(projectId: Long): Flow<Int> = pointDao.observeCount(projectId)
 
     private companion object {
         val byName = compareBy<Point, String>(NaturalOrder) { it.name }
+
+        fun Point.toExport() = ExportPoint(name, x, y, h, code)
 
         fun PointDraft.cleaned() = copy(name = name.trim(), code = code?.trim()?.ifEmpty { null })
 

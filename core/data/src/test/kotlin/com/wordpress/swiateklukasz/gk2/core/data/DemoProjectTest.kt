@@ -36,7 +36,7 @@ class DemoProjectTest {
             assertTrue("brak $it w $names", it in names)
         }
         val history = calculations.observeHistory(id).first()
-        assertEquals(8, history.size) // 7 obliczeń + wyrównanie sieci
+        assertEquals(9, history.size) // 8 obliczeń + wyrównanie sieci
         history.forEach { assertTrue("nie przelicza się: ${it.title}", calculations.verify(it.id)) }
         // Pole działki z ULDK — jak w księdze wieczystej (0,0256 ha).
         val area = history.first { it.output.values.containsKey(CalculationValue.AREA) }.output.values.getValue(CalculationValue.AREA)

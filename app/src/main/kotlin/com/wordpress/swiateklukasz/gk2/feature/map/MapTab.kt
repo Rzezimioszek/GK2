@@ -95,6 +95,7 @@ fun MapTab(
     onOpenSettings: () -> Unit,
     /** Otwiera edytor nowego punktu z gotowymi współrzędnymi i kodem (GPS, punkt załamania z ULDK). */
     onAddPoint: (Coordinates, code: String) -> Unit,
+    onGuide: (pointId: Long) -> Unit = {},
 ) {
     if (coordinateSystem == null) {
         NoCoordinateSystem(points, onOpenSettings)
@@ -376,6 +377,7 @@ fun MapTab(
             SelectedPointCard(
                 selected, coordinateSystem, precision,
                 Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 72.dp, bottom = 40.dp),
+                onGuide = { onGuide(selected.id) },
             ) {
                 selectedId = null
             }
@@ -506,7 +508,7 @@ private fun MyPositionCard(
 }
 
 @Composable
-private fun SelectedPointCard(point: Point, system: CoordinateSystem, precision: Int, modifier: Modifier, onClose: () -> Unit) {
+private fun SelectedPointCard(point: Point, system: CoordinateSystem, precision: Int, modifier: Modifier, onGuide: () -> Unit, onClose: () -> Unit) {
     val g = remember(point, system) { system.toGeographic(Coordinates(point.x, point.y)) }
     Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp, end = 4.dp)) {
@@ -518,6 +520,9 @@ private fun SelectedPointCard(point: Point, system: CoordinateSystem, precision:
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(onClick = onGuide, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text("Dojdź do punktu")
+                }
             }
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Zamknij") }
         }

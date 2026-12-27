@@ -4,7 +4,12 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wordpress.swiateklukasz.gk2.core.data.io.ColumnOrder
+import com.wordpress.swiateklukasz.gk2.core.data.calc.ContoursInput
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfExporter
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfOptions
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointExportFormat
+import com.wordpress.swiateklukasz.gk2.core.data.io.dxfContours
+import com.wordpress.swiateklukasz.gk2.core.data.io.dxfPolygons
 import com.wordpress.swiateklukasz.gk2.core.data.model.Calculation
 import com.wordpress.swiateklukasz.gk2.core.data.model.Point
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointDraft
@@ -111,9 +116,14 @@ class ProjectViewModel @AssistedInject constructor(
         }
     }
 
-    fun exportTo(uri: Uri, format: PointExportFormat) {
+    /** Co z historii może trafić do rysunku DXF: wieloboki pól i najnowsze warstwice. */
+    fun dxfPolygonCount(): Int = dxfPolygons(history.value.orEmpty().map { it.input }).size
+    fun lastContours(): ContoursInput? =
+        history.value.orEmpty().sortedByDescending { it.createdAt }.firstNotNullOfOrNull { it.input as? ContoursInput }
+
+    fun exportTo(uri: Uri, format: PointExportFormat, dxf: DxfOptions = DxfOptions()) {
         viewModelScope.launch {
-            val result = runCatching { files.writeText(uri, exportText(format)) }
+            val result = runCatching { files.writeBytes(uri, exportBytes(format, dxf)) }
             _events.send(
                 ProjectEvent.Message(
                     if (result.isSuccess) "Zapisano ${pointsCount(allPoints.value?.size ?: 0)}" else "Nie udało się zapisać pliku",
@@ -122,9 +132,9 @@ class ProjectViewModel @AssistedInject constructor(
         }
     }
 
-    fun share(format: PointExportFormat) {
+    fun share(format: PointExportFormat, dxf: DxfOptions = DxfOptions()) {
         viewModelScope.launch {
-            runCatching { files.shareableFile(exportFileName(format), exportText(format)) }
+            runCatching { files.shareableFile(exportFileName(format), exportBytes(format, dxf)) }
                 .onSuccess { _events.send(ProjectEvent.Share(it, format.mimeType)) }
                 .onFailure { _events.send(ProjectEvent.Message("Nie udało się przygotować pliku")) }
         }
@@ -135,11 +145,18 @@ class ProjectViewModel @AssistedInject constructor(
         return "$base.${format.extension}"
     }
 
-    private suspend fun exportText(format: PointExportFormat): String =
-        points.export(
-            projectId, format, decimals = project.value?.precision ?: 3,
-            coordinateSystem = project.value?.coordinateSystem,
-        )
+    private suspend fun exportBytes(format: PointExportFormat, dxf: DxfOptions): ByteArray {
+        val decimals = project.value?.precision ?: 3
+        if (format != PointExportFormat.DXF) {
+            return points.export(projectId, format, decimals, coordinateSystem = project.value?.coordinateSystem).toByteArray(Charsets.UTF_8)
+        }
+        // Warstwice liczą model terenu od nowa — poza wątkiem interfejsu.
+        return withContext(Dispatchers.Default) {
+            val polygons = if (dxf.polygons) dxfPolygons(history.value.orEmpty().map { it.input }) else emptyList()
+            val contours = if (dxf.contours) lastContours()?.let { dxfContours(it) }.orEmpty() else emptyList()
+            DxfExporter.bytes(points.exportDxf(projectId, decimals, dxf, polygons, contours))
+        }
+    }
 
     /** Obliczenia do eksportu: jedno ([calculationId]) albo cała historia (od najstarszego). */
     private fun calculationsFor(calculationId: Long?): List<Calculation> {

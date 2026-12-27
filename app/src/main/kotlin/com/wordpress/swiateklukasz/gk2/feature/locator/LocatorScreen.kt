@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wordpress.swiateklukasz.gk2.R
 import com.wordpress.swiateklukasz.gk2.core.data.uldk.UugPlace
 import com.wordpress.swiateklukasz.gk2.core.geodesy.CoordinateSystem
+import com.wordpress.swiateklukasz.gk2.core.geodesy.GeographicCoordinates
 import com.wordpress.swiateklukasz.gk2.feature.calc.help.CalculatorHelp
 import com.wordpress.swiateklukasz.gk2.feature.calc.help.HelpSection
 import com.wordpress.swiateklukasz.gk2.feature.calc.help.HelpSheet
@@ -83,7 +84,7 @@ import kotlinx.coroutines.launch
 /** Lokalizator: adresy (UUG), działki, budynki i jednostki (ULDK) z nawigacją do znalezionego miejsca. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LocatorScreen(projectId: Long, onBack: () -> Unit) {
+fun LocatorScreen(projectId: Long, onBack: () -> Unit, onGuide: (GeographicCoordinates, label: String) -> Unit = { _, _ -> }) {
     val vm = hiltViewModel<LocatorViewModel, LocatorViewModel.Factory>(key = "locator-$projectId", creationCallback = { it.create(projectId) })
     val state by vm.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
@@ -143,6 +144,7 @@ fun LocatorScreen(projectId: Long, onBack: () -> Unit) {
                     onNearest = vm::targetNearest,
                     onNavigate = { t -> if (!navigate(context, t)) scope.launch { snackbar.showSnackbar("Brak aplikacji map i przeglądarki.") } },
                     onOtherApp = { t -> if (!openInMaps(context, t)) scope.launch { snackbar.showSnackbar("Brak aplikacji map.") } },
+                    onGuide = { t -> onGuide(t.position, if (t.type == TargetType.OBJECT) selected.title else "${selected.title} — ${t.label}") },
                     onShare = { share(context, selected.title, shareText(selected, state.target, project?.coordinateSystem)) },
                     onCopy = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -283,6 +285,7 @@ private fun ResultCard(
     onNearest: () -> Unit,
     onNavigate: (NavTarget) -> Unit,
     onOtherApp: (NavTarget) -> Unit,
+    onGuide: (NavTarget) -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
@@ -338,6 +341,7 @@ private fun ResultCard(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { target?.let(onNavigate) }, enabled = target != null) { Text("Nawiguj") }
             OutlinedButton(onClick = { target?.let(onOtherApp) }, enabled = target != null) { Text("Inna aplikacja") }
+            OutlinedButton(onClick = { target?.let(onGuide) }, enabled = target != null) { Text("Dojdź pieszo") }
             if (canSave) OutlinedButton(onClick = onSave, enabled = target != null) { Text("Zapisz punkt") }
             OutlinedButton(onClick = onCopy) { Text("Kopiuj") }
             OutlinedButton(onClick = onShare) { Text("Udostępnij") }
@@ -411,6 +415,7 @@ private fun locatorHelp() = CalculatorHelp(
                 "Najbliższy adres jest szukany do 100 m od środka działki lub budynku i często lepiej wskazuje dojazd.",
                 "Najpewniej jest przytrzymać mapę w miejscu wjazdu. Czerwony punkt pokazuje wybrany cel.",
                 "„Nawiguj” uruchamia Google Maps, a „Inna aplikacja” pozwala wybrać spośród zainstalowanych map.",
+                "„Dojdź pieszo” pokazuje strzałkę i odległość do celu — na ostatnie metry, poza drogami.",
             ),
         ),
         HelpSection(

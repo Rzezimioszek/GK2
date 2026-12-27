@@ -14,6 +14,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationValue
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.InverseInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LinearIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
@@ -198,6 +199,32 @@ fun buildSketch(input: CalculationInput, output: CalculationOutput, unit: AngleU
             input.fixed.forEach(::known); output.points.forEach(::new)
             notes += "Linie ciągłe — długości, przerywane — kierunki i kąty."
             if (output.accuracies.isNotEmpty()) notes += "Elipsy błędów powiększone ×${formatFixed(factor, 0)}."
+        }
+        is LevelingLogInput -> {
+            val r = (input.run() as? GeodesyResult.Success)?.value
+            if (r != null) {
+                // Profil: kolejne punkty w równych odstępach, wysokości przewyższone do 1/3 szerokości.
+                val turning = listOf(input.start.h) + r.foreHeights
+                val all = turning + r.intermediateHeights.flatten()
+                val width = 20.0 * input.stations.size
+                val range = all.max() - all.min()
+                val factor = if (range > 1e-6) width * 0.35 / range else 0.0
+                fun at(position: Double, h: Double) = Coordinates((h - all.min()) * factor, position * 20)
+                val dense = input.stations.size > 12
+                fun label(name: String, h: Double) = if (dense) name else "$name  ${formatFixed(h, precision)}"
+                e += SketchElement.Polyline(turning.mapIndexed { i, h -> at(i.toDouble(), h) }, SketchLineStyle.SOLID)
+                // Miejsce na opis ostatniego punktu — sam niczego nie rysuje, tylko poszerza zasięg.
+                e += SketchElement.Polyline(listOf(at(input.stations.size * 1.25, input.start.h)), SketchLineStyle.THIN)
+                input.stations.forEachIndexed { i, s ->
+                    s.intermediates.zip(r.intermediateHeights[i]).forEachIndexed { j, (p, h) ->
+                        e += SketchElement.Point(at(i + (j + 1.0) / (s.intermediates.size + 1), h), label(p.name, h), SketchPointKind.AUX)
+                    }
+                    val fixed = s.foreName == input.end?.name
+                    e += SketchElement.Point(at(i + 1.0, r.foreHeights[i]), label(s.foreName, r.foreHeights[i]), if (fixed) SketchPointKind.KNOWN else SketchPointKind.NEW)
+                }
+                e += SketchElement.Point(at(0.0, input.start.h), label(input.start.name, input.start.h), SketchPointKind.KNOWN)
+                notes += "Profil schematyczny: odstępy punktów równe, wysokości przewyższone. Małe kółka — punkty pośrednie."
+            }
         }
         is LevelingNetworkInput -> {
             // Schemat: punkty na okręgu (wysokości nie mają położenia), strzałki od → do z Δh.

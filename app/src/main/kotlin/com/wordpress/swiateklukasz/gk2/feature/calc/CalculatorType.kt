@@ -3,6 +3,7 @@ package com.wordpress.swiateklukasz.gk2.feature.calc
 /** Grupy kalkulatorów na liście. */
 enum class CalculatorGroup(val title: String) {
     BASIC("Podstawowe"),
+    LEVELING("Niwelacja"),
     ADJUSTMENT("Wyrównanie i transformacja"),
     ROUTES("Tyczenie tras"),
     TERRAIN("Rzeźba terenu i masy ziemne"),
@@ -23,7 +24,12 @@ enum class CalculatorType(val title: String, val description: String, val group:
         "Kąty, kierunki, długości, azymuty — metoda najmniejszych kwadratów z oceną dokładności",
         CalculatorGroup.ADJUSTMENT,
     ),
-    LEVELING("Sieć niwelacyjna", "Wyrównanie przewyższeń, wysokości zapisywane do punktów", CalculatorGroup.ADJUSTMENT),
+    LEVELING_LOG(
+        "Dziennik niwelacji",
+        "Odczyty wstecz, pośrednie i w przód; kontrola na stanowisku, odchyłka ciągu, wysokości punktów",
+        CalculatorGroup.LEVELING,
+    ),
+    LEVELING("Sieć niwelacyjna", "Wyrównanie przewyższeń, wysokości zapisywane do punktów", CalculatorGroup.LEVELING),
     TRANSFORMATION(
         "Transformacja Helmerta",
         "Przeliczenie punktów do innego układu z ≥ 2 punktów dostosowania",

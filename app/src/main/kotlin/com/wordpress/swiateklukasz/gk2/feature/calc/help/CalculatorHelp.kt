@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.InverseInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LinearIntersectionInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
@@ -35,6 +36,7 @@ fun CalculationInput.calculatorType(): CalculatorType = when (this) {
     is AreaInput -> CalculatorType.AREA
     is OpenTraverseInput -> CalculatorType.TRAVERSE
     is NetworkInput -> CalculatorType.NETWORK
+    is LevelingLogInput -> CalculatorType.LEVELING_LOG
     is LevelingNetworkInput -> CalculatorType.LEVELING
     is HelmertInput -> CalculatorType.TRANSFORMATION
     is CircularCurveInput -> CalculatorType.CIRCULAR_CURVE
@@ -329,6 +331,40 @@ fun CalculatorType.help(): CalculatorHelp = when (this) {
             ),
             CONVENTIONS,
             sources("$GARGULA — wyrównanie sieci kątowo-liniowej metodą pośredniczącą.", "$JAGIELSKI, rozdz. 6 — podstawy rachunku wyrównawczego."),
+        ),
+    )
+    CalculatorType.LEVELING_LOG -> CalculatorHelp(
+        "Dziennik niwelacji geometrycznej ze środka: wysokości punktów z odczytów wstecz, pośrednich i w przód, z kontrolą na stanowisku i odchyłką ciągu.",
+        listOf(
+            HelpSection(
+                "Dane",
+                listOf(
+                    "Reper początkowy (punkt projektu z H) i — do kontroli — reper końcowy. Ciąg wracający na reper początkowy jest zamykany automatycznie.",
+                    "Na każdym stanowisku: odczyt wstecz, dowolna liczba odczytów pośrednich i odczyt w przód. Punkt w przód staje się punktem wstecz następnego stanowiska.",
+                    "Przy dwóch pomiarach odczyty pośrednie należą do pierwszego ustawienia instrumentu.",
+                ),
+            ),
+            HelpSection(
+                "Wzory",
+                listOf(
+                    "= Δh = w − p;   przy dwóch pomiarach średnia z Δh_I i Δh_II",
+                    "= f = ΣΔh − (H_K − H_P),   v = −f / n",
+                    "= H_i = H_(i−1) + Δh_i + v",
+                    "= H_pośredni = H_wstecz + w_I − odczyt",
+                ),
+            ),
+            HelpSection(
+                "Kontrola",
+                listOf(
+                    "= Σw − Σp = ΣΔh",
+                    "= f_dop = ±k·√L   (L w km)",
+                    "Domyślne k = 20 mm i 4 mm różnicy na stanowisku to typowe wartości dla niwelacji technicznej. Dopasuj je do instrukcji lub warunków zlecenia.",
+                    "Punkty pośrednie nie mają kontroli — ważne punkty włącz do ciągu.",
+                ),
+            ),
+            HelpSection("Szkic", listOf("Profil schematyczny: punkty w równych odstępach, wysokości przewyższone.")),
+            CONVENTIONS,
+            sources("$JAGIELSKI, rozdz. 10 — niwelacja."),
         ),
     )
     CalculatorType.LEVELING -> CalculatorHelp(

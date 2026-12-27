@@ -8,6 +8,7 @@ import com.wordpress.swiateklukasz.gk2.core.data.calc.EarthworksInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CalculationInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.CircularCurveInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.HelmertInput
+import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingLogInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.LevelingNetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.NetworkInput
 import com.wordpress.swiateklukasz.gk2.core.data.calc.ObservationType
@@ -61,6 +62,20 @@ fun describeInput(input: CalculationInput, unit: AngleUnit, precision: Int): Lis
             input.observations.forEach { o ->
                 val value = if (o.type == ObservationType.DISTANCE) d(o.value) else a(o.value)
                 add(o.label to value)
+            }
+        }
+        is LevelingLogInput -> buildList {
+            fun r(v: Double) = formatFixed(v, maxOf(precision, 3))
+            add("Reper początkowy ${input.start.name}" to "H = ${formatFixed(input.start.h, precision)} m")
+            input.end?.let { add("Reper końcowy ${it.name}" to "H = ${formatFixed(it.h, precision)} m") }
+            input.lengthKm?.let { add("Długość ciągu" to "${formatFixed(it, 2)} km") }
+            input.stations.forEachIndexed { i, s ->
+                val label = "St. ${i + 1}: ${input.backName(i)}→${s.foreName}"
+                add(label to "wstecz ${r(s.back)}, w przód ${r(s.fore)}")
+                val b2 = s.back2
+                val f2 = s.fore2
+                if (b2 != null && f2 != null) add("$label (II)" to "wstecz ${r(b2)}, w przód ${r(f2)}")
+                s.intermediates.forEach { add("St. ${i + 1}: pośredni ${it.name}" to r(it.reading)) }
             }
         }
         is LevelingNetworkInput -> buildList {

@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wordpress.swiateklukasz.gk2.core.data.io.DxfOptions
 import com.wordpress.swiateklukasz.gk2.core.data.io.PointExportFormat
 import com.wordpress.swiateklukasz.gk2.core.data.model.Calculation
 import com.wordpress.swiateklukasz.gk2.core.data.model.PointDraft
@@ -109,6 +110,7 @@ fun ProjectHomeScreen(
     onOpenScientific: () -> Unit = {},
     onOpenGnss: () -> Unit = {},
     onOpenLocator: () -> Unit = {},
+    onOpenGuide: (pointId: Long?) -> Unit = {},
 ) {
     val viewModel = hiltViewModel<ProjectViewModel, ProjectViewModel.Factory>(
         key = "project-$projectId",
@@ -131,6 +133,8 @@ fun ProjectHomeScreen(
     var exportOpen by rememberSaveable { mutableStateOf(false) }
     var pendingImport by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingExportFormat by rememberSaveable { mutableStateOf<PointExportFormat?>(null) }
+    // Opcje DXF czekające na wybór pliku: skala i przełączniki (lista prostych wartości przetrwa zamknięcie procesu).
+    var pendingDxf by rememberSaveable { mutableStateOf(DxfOptions().toSaved()) }
     var importResult by remember { mutableStateOf<Pair<String?, ImportReport>?>(null) }
     var openedCalculationId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Eksport wyników: otwarte okno (−1 = cała historia, inaczej id obliczenia) i wybór czekający na plik.
@@ -144,7 +148,7 @@ fun ProjectHomeScreen(
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val format = pendingExportFormat
-        if (uri != null && format != null) viewModel.exportTo(uri, format)
+        if (uri != null && format != null) viewModel.exportTo(uri, format, pendingDxf.toDxfOptions())
         pendingExportFormat = null
     }
 
@@ -270,7 +274,7 @@ fun ProjectHomeScreen(
                                 onOpen = { editingPointId = it.id },
                                 contentPadding = inner,
                             )
-                            ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner, onOpenScientific, onOpenGnss, onOpenLocator)
+                            ProjectTab.Calculations -> CalculatorsTab(onOpenCalculator, inner, onOpenScientific, onOpenGnss, onOpenLocator, onOpenGuide = { onOpenGuide(null) })
                             ProjectTab.Map -> Box(Modifier.padding(inner)) {
                                 MapTab(
                                     projectId, allPoints.orEmpty(), project?.coordinateSystem, precision,
@@ -280,6 +284,7 @@ fun ProjectHomeScreen(
                                         prefillCode = code
                                         creatingPoint = true
                                     },
+                                    onGuide = { onOpenGuide(it) },
                                 )
                             }
                             ProjectTab.Sketch -> Box(Modifier.padding(inner)) { SketchTab(allPoints.orEmpty()) }
@@ -306,6 +311,10 @@ fun ProjectHomeScreen(
             },
             onSave = { draft, onResult -> viewModel.savePoint(editing?.id, draft, onResult) },
             onDelete = viewModel::deletePoint,
+            onGuide = { point ->
+                editingPointId = null
+                onOpenGuide(point.id)
+            },
         )
     }
 
@@ -334,14 +343,17 @@ fun ProjectHomeScreen(
         ExportDialog(
             pointCount = allPoints?.size ?: 0,
             onDismiss = { exportOpen = false },
-            onSaveAs = { format ->
+            polygonCount = remember(history) { viewModel.dxfPolygonCount() },
+            contourInterval = remember(history) { viewModel.lastContours()?.interval },
+            onSaveAs = { format, dxf ->
                 exportOpen = false
                 pendingExportFormat = format
+                pendingDxf = dxf.toSaved()
                 exportLauncher.launch(viewModel.exportFileName(format))
             },
-            onShare = { format ->
+            onShare = { format, dxf ->
                 exportOpen = false
-                viewModel.share(format)
+                viewModel.share(format, dxf)
             },
         )
     }
@@ -394,6 +406,11 @@ fun ProjectHomeScreen(
         )
     }
 }
+
+private fun DxfOptions.toSaved(): List<Int> =
+    listOf(scale) + listOf(heights, codes, polygons, contours).map { if (it) 1 else 0 }
+
+private fun List<Int>.toDxfOptions() = DxfOptions(this[0], this[1] == 1, this[2] == 1, this[3] == 1, this[4] == 1)
 
 @Composable
 fun ProjectSettingsDialog(
