@@ -1,6 +1,6 @@
 # Publikacja w Sklepie Google Play — instrukcja
 
-GK² Geodezyjny Kalkulator **2.0.0** (versionCode 200), identyfikator **`io.github.rzezimioszek.gk2`**.
+GK² Geodezyjny Kalkulator **2.2.0** (versionCode 202), identyfikator **`io.github.rzezimioszek.gk2`**.
 Identyfikatora nie można zmienić po pierwszej publikacji.
 
 ## Materiały w tym katalogu
@@ -12,7 +12,7 @@ Identyfikatora nie można zmienić po pierwszej publikacji.
 | [bezpieczenstwo-danych.md](bezpieczenstwo-danych.md) | Odpowiedzi: bezpieczeństwo danych, ocena treści, grupa docelowa, uprawnienia |
 | `grafiki/icon-512.png` | Ikona 512 × 512 |
 | `grafiki/feature-1024x500.png` | Grafika promocyjna 1024 × 500 |
-| `grafiki/zrzuty/*.png` | 7 zrzutów ekranu telefonu 1080 × 2160 |
+| `grafiki/zrzuty/*.png` | 8 zrzutów ekranu telefonu 1080 × 2160 |
 
 ---
 
@@ -45,7 +45,7 @@ keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
 ```
 
 (właściciel = nazwa podana przy tworzeniu klucza). Kopia gotowego pakietu z numerem wersji trafia też do
-`release/GK2-2.0.0-200.aab` (katalog poza repozytorium — w `.gitignore`).
+`release/GK2-2.2.0-202.aab` (katalog poza repozytorium — w `.gitignore`).
 
 Przed każdym kolejnym wydaniem zwiększ `versionCode` i `versionName` w `app/build.gradle.kts`.
 
@@ -87,7 +87,7 @@ datę „Obowiązuje od”, wygeneruj HTML na nowo i wypchnij gałąź `gh-pages
 
 1. **Testy wewnętrzne** (Testowanie → Testy wewnętrzne): utwórz listę testerów (adresy Gmail),
    **Utwórz wersję** → przy pierwszym wydaniu zaakceptuj **Podpisywanie aplikacji przez Google Play**
-   (klucz generowany przez Google — zalecane) → prześlij `app-release.aab` → nazwa wersji `2.0.0`
+   (klucz generowany przez Google — zalecane) → prześlij `app-release.aab` → nazwa wersji `2.2.0`
    → „Co nowego” z [opis-w-sklepie.md](opis-w-sklepie.md) → Zapisz → Sprawdź → Wdróż.
    Testerzy instalują przez link z zakładki „Testerzy”.
 2. Przejrzyj **Raport przed opublikowaniem** (automatyczne testy na urządzeniach Google).

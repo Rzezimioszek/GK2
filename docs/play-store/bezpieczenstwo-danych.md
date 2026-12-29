@@ -1,38 +1,35 @@
 # Odpowiedzi do formularzy w Konsoli Play
 
-Stan dla wersji 2.1.0 (bez zmian względem 2.0.0 — pomiar GNSS przetwarza pozycję tylko na urządzeniu). Przy zmianie funkcji (np. dodaniu analityki) odpowiedzi trzeba zaktualizować.
-
-## Zmiana potrzebna przy wydaniu 2.2.0
-
-Lokalizator („Co tu jest?”) wysyła położenie telefonu do usług GUGiK, więc odpowiedź „Nie” poniżej
-przestaje być właściwa. Przed wysłaniem 2.2.0 zaznacz w formularzu:
-
-- **Lokalizacja → Dokładna lokalizacja** (oraz przybliżona): *zbierana*, *nieudostępniana*
-  (przekazanie następuje na wyraźne działanie użytkownika), *przetwarzana tymczasowo*,
-  *opcjonalna*, cel: *funkcje aplikacji*.
-- W tym samym czasie opublikuj zaktualizowaną politykę prywatności.
+Stan dla wersji 2.2.0. **Odpowiedzi zmieniły się względem 2.1.0**: Lokalizator („Co tu jest?”) wysyła
+położenie telefonu do usług GUGiK. Przy zmianie funkcji (np. dodaniu analityki) odpowiedzi trzeba zaktualizować.
 
 ## Bezpieczeństwo danych (Data safety)
 
 | Pytanie | Odpowiedź |
 |---|---|
-| Czy aplikacja zbiera lub udostępnia wymagane typy danych użytkownika? | **Nie** |
-| Czy wszystkie dane są szyfrowane podczas przesyłania? | Tak — połączenia z usługami map i ULDK używają HTTPS |
-| Czy użytkownik może poprosić o usunięcie danych? | Nie dotyczy (dane nie są zbierane); dane lokalne usuwa się w aplikacji lub przez odinstalowanie |
+| Czy aplikacja zbiera lub udostępnia wymagane typy danych użytkownika? | **Tak** (do wersji 2.1.0: nie) |
+| Czy wszystkie dane są szyfrowane podczas przesyłania? | Tak — połączenia z usługami map, ULDK i UUG używają HTTPS |
+| Tworzenie konta | Aplikacja nie umożliwia tworzenia kont |
+| Czy użytkownik może poprosić o usunięcie danych? | Nie — wydawca nie przechowuje żadnych danych; dane lokalne usuwa się w aplikacji lub przez odinstalowanie |
 
-Uzasadnienie „Nie”: dane projektów i lokalizacja zostają na urządzeniu. Według zasad Google dane
-przetwarzane wyłącznie na urządzeniu nie są „zbierane”. Zapytania do usług map i ULDK dotyczą
-oglądanego obszaru lub wpisanej działki (nie pozycji telefonu) i nie zawierają identyfikatorów
-użytkownika. Jeśli zdecydujesz, że współrzędne wskazanego na mapie miejsca wysyłane do ULDK
-traktujesz jako lokalizację, zaznacz: *Lokalizacja → przybliżona*, *zbierana*, *nieudostępniana*,
-*przetwarzana tymczasowo*, cel: *funkcje aplikacji*, *opcjonalne*.
+Typy danych — zaznacz tylko **Lokalizacja → Przybliżona lokalizacja** i **Dokładna lokalizacja**, dla obu:
+
+| Pytanie | Odpowiedź |
+|---|---|
+| Zbierane czy udostępniane? | **Zbierane**; nie „udostępniane” (przekazanie następuje na wyraźne działanie użytkownika) |
+| Przetwarzane tymczasowo (efemerycznie)? | **Tak** |
+| Wymagane czy opcjonalne? | **Opcjonalne** — użytkownik decyduje |
+| Cel | **Funkcje aplikacji** |
+
+Uzasadnienie: dane projektów, pomiar GNSS i dojście do punktu są przetwarzane wyłącznie na urządzeniu.
+Położenie telefonu opuszcza je tylko po użyciu „Co tu jest?”, bez identyfikatorów użytkownika.
 
 ## Uprawnienia
 
-- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — pozycja na mapie, punkt z GPS i narzędzie Pomiar GNSS
-  (pozycja, satelity, NMEA — wszystko lokalnie); zgoda pytana dopiero
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — pozycja na mapie, punkt z GPS, Pomiar GNSS
+  i Dojście do punktu (lokalnie) oraz „Co tu jest?” w Lokalizatorze (pozycja wysyłana do GUGiK); zgoda pytana dopiero
   przy użyciu, tylko na pierwszym planie (brak lokalizacji w tle — deklaracja nie jest potrzebna).
-- `INTERNET`, `ACCESS_NETWORK_STATE` — podkłady mapy i ULDK; `ACCESS_WIFI_STATE` — dodaje biblioteka MapLibre (stan sieci dla pobierania kafli). Żadne z nich nie wymaga zgody użytkownika.
+- `INTERNET`, `ACCESS_NETWORK_STATE` — podkłady mapy, ULDK i UUG; `ACCESS_WIFI_STATE` — dodaje biblioteka MapLibre (stan sieci dla pobierania kafli). Żadne z nich nie wymaga zgody użytkownika.
 
 ## Ocena treści (kwestionariusz IARC)
 

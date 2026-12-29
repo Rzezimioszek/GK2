@@ -61,21 +61,21 @@ Błędy blokujące pracę lub dające złe wyniki poprawiamy od razu w wersji 2.
 
 ### F3. Eksport DXF
 
-- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026), działanie potwierdzone przez autora 28 grudnia 2026
 - **Dostęp:** Punkty → menu → Eksport → DXF.
 - **Zrobione:** punkty i osnowa z numerami, wysokościami i kodami, wieloboki z obliczeń pola, najnowsze zapisane warstwice; osobne warstwy, wielkość opisów dla skali 1:250–1:2000.
 - **Sprawdzone:** odczyt w GDAL. **Do sprawdzenia:** AutoCAD, C-Geo lub inny program CAD.
 
 ### F4. Dojście do punktu
 
-- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026), działanie potwierdzone przez autora 28 grudnia 2026
 - **Dostęp:** Obliczenia → Narzędzia, edycja punktu, karta punktu na mapie, Lokalizator → „Dojdź pieszo”.
 - **Zrobione:** strzałka z kompasu, odległość, azymut, ΔX/ΔY, promień poszukiwań według dokładności pozycji.
 - **Do sprawdzenia:** kompas i strzałka na prawdziwym telefonie w terenie.
 
 ### F5. Dziennik niwelacji
 
-- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026)
+- **Status:** wybrane do 2.2.0, gotowe w kodzie (27 grudnia 2026), działanie potwierdzone przez autora 28 grudnia 2026
 - **Dostęp:** Obliczenia → Niwelacja → Dziennik niwelacji.
 - **Zrobione:** odczyty wstecz, pośrednie i w przód (mm lub m), dwa pomiary na stanowisku z kontrolą, odchyłka i jej rozrzucenie, dopuszczalna k·√L, zapis H do punktów, profil, automatyczny zapis wpisywanych danych.
 - **Do potwierdzenia:** domyślne wartości dopuszczalne (k = 20 mm, 4 mm na stanowisku).
